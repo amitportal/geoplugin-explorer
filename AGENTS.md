@@ -2,6 +2,8 @@
 
 Contributor and coding-agent guide for **GeoPlugin & NISAR-TESSERA Companion Explorer** (`https://github.com/amitportal/geoplugin-explorer`, live at `https://amitportal.github.io/geoplugin-explorer`).
 
+**Preprint (EarthArXiv):** [https://doi.org/10.31223/X5FV7Q](https://doi.org/10.31223/X5FV7Q) (`10.31223/X5FV7Q`)  
+**Research Code Repository:** `https://github.com/amitportal/geoplugin`  
 **License:** GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`). Include the SPDX header `// SPDX-License-Identifier: AGPL-3.0-or-later` or `# SPDX-License-Identifier: AGPL-3.0-or-later` in new source files.
 
 ## Project Overview

@@ -178,6 +178,8 @@ interface WorkbenchState {
 
 const DEFAULT_API_BASE = 'https://geoplugin-explorer-api.mission-azaadi.workers.dev';
 const CANONICAL_URL = 'https://amitportal.github.io/geoplugin-explorer';
+const PREPRINT_DOI = '10.31223/X5FV7Q';
+const PREPRINT_URL = `https://doi.org/${PREPRINT_DOI}`;
 const CLASS_COLORS = ['#0f766e', '#1d4ed8', '#d97706', '#65a30d', '#9333ea', '#be123c', '#0284c7', '#475569'];
 
 const STREAM_CHANNEL_RANGES: Record<'all' | 'thermal' | 'terrain' | 'traffic' | 'alos', [number, number]> = {
@@ -374,7 +376,7 @@ function renderAppShell(): void {
   app.innerHTML = `
     <header class="site-header">
       <div class="header-inner">
-        <div class="eyebrow">Open Scientific Companion Explorer · 120 Sites · 36 Locked Primary Tests · AGPL-3.0-or-later</div>
+        <div class="eyebrow">Open Scientific Companion Explorer · EarthArXiv DOI: <a href="${PREPRINT_URL}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline;">${PREPRINT_DOI}</a> · 120 Sites · 36 Locked Primary Tests · AGPL-3.0-or-later</div>
         <div class="header-top">
           <div>
             <h1>GeoPlugin &amp; NISAR-TESSERA Explorer</h1>
@@ -384,6 +386,7 @@ function renderAppShell(): void {
             </p>
           </div>
           <div class="header-actions">
+            <a href="${PREPRINT_URL}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:7px 13px; font-size:12.5px; text-decoration:none;" title="Open the EarthArXiv Preprint (DOI: ${PREPRINT_DOI})">Read Preprint (${PREPRINT_DOI})</a>
             <button id="btn-copy-current-link" class="btn btn-primary" style="padding:7px 13px; font-size:12.5px;" title="Copy a direct shareable URL for the current tab, lens, and active filters">Copy Direct Link to View</button>
             <div class="privacy-badge" title="All raster math, bounds checks, ICC projection, weight compilation, and Marimo Python run directly on your device">
               <span class="privacy-dot"></span>
@@ -1000,7 +1003,7 @@ function renderAppShell(): void {
 
     <footer>
       <div>Author: Amit Kumar (k.a.m.i.t@protonmail.com) · License: GNU AGPL-3.0-or-later</div>
-      <div>Explorer: <a href="${CANONICAL_URL}" target="_blank" rel="noopener">${CANONICAL_URL}</a> · Explorer Code: <a href="https://github.com/amitportal/geoplugin-explorer" target="_blank" rel="noopener">amitportal/geoplugin-explorer</a> · Research Code: <a href="https://github.com/amitportal/geoplugin" target="_blank" rel="noopener">amitportal/geoplugin</a></div>
+      <div>Preprint: <a href="${PREPRINT_URL}" target="_blank" rel="noopener">EarthArXiv (${PREPRINT_DOI})</a> · Explorer: <a href="${CANONICAL_URL}" target="_blank" rel="noopener">${CANONICAL_URL}</a> · Explorer Code: <a href="https://github.com/amitportal/geoplugin-explorer" target="_blank" rel="noopener">amitportal/geoplugin-explorer</a> · Research Code: <a href="https://github.com/amitportal/geoplugin" target="_blank" rel="noopener">amitportal/geoplugin</a></div>
     </footer>
   `;
 }
