@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "geoplugin-explorer-api",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-27",
+  "vars": {
+    "GITHUB_REPO": "amitportal/geoplugin-explorer",
+    "ALLOWED_ORIGINS": "https://amitportal.github.io,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8787"
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "geoplugin-explorer-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}

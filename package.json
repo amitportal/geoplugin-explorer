@@ -1,0 +1,30 @@
+{
+  "name": "geoplugin-explorer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GeoPlugin & NISAR-TESSERA Companion Explorer: 3D physics & embedding stack, client-side WASM region processor, Marimo high-dimensional embedding lab, Cloudflare Worker API, and Open Letter to NASA & ISRO.",
+  "author": "Amit Kumar <k.a.m.i.t@protonmail.com>",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test-py": "uv run pytest notebooks/explore_geoplugin_embeddings.py",
+    "typecheck": "tsc --noEmit",
+    "extract-samples": "uv run python scripts/extract_verified_samples.py",
+    "build-marimo": "uv run marimo check notebooks/explore_geoplugin_embeddings.py && uv run marimo check notebooks/explore_geoplugin_embeddings.py --select MW && uv run marimo export html-wasm --no-sandbox notebooks/explore_geoplugin_embeddings.py -o public/marimo-explorer --mode run --show-code -f",
+    "d1-migrate-local": "wrangler d1 migrations apply DB --local"
+  },
+  "dependencies": {
+    "geotiff": "^2.1.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8",
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,20 @@
+# Environment & secrets
+.env
+.env.*
+
+# Python / build / cache
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / Cloudflare / build output
+node_modules/
+dist/
+.wrangler/
+.vite/
+*.tsbuildinfo
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
