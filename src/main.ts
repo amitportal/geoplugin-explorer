@@ -59,6 +59,16 @@ import {
   type CredentialMode,
   type UserCredentialConfig,
 } from './workbench/regionAutoStreamer';
+import {
+  buildCanonicalShareUrl,
+  buildMarimoIframeSrc,
+  parseExplorerRoute,
+  serializeExplorerHash,
+  type ExplorerRouteState,
+  type LensId,
+  type MarimoScenarioId,
+  type TabId,
+} from './workbench/deepLinks';
 
 interface SamplePixel {
   pixel_id: string;
@@ -170,9 +180,143 @@ const DEFAULT_API_BASE = 'https://geoplugin-explorer-api.mission-azaadi.workers.
 const CANONICAL_URL = 'https://amitportal.github.io/geoplugin-explorer';
 const CLASS_COLORS = ['#0f766e', '#1d4ed8', '#d97706', '#65a30d', '#9333ea', '#be123c', '#0284c7', '#475569'];
 
+const STREAM_CHANNEL_RANGES: Record<'all' | 'thermal' | 'terrain' | 'traffic' | 'alos', [number, number]> = {
+  all: [0, 32],
+  thermal: [0, 10],
+  terrain: [10, 18],
+  traffic: [18, 26],
+  alos: [26, 32],
+};
+
+const CHANNEL_SHORT_HELP: Record<string, string> = {
+  lst_k_mean_norm: 'Annual mean surface temperature (regional heat offset; high site ICC -> tile-centred)',
+  lst_k_p90_norm: 'Peak hot-season surface temperature (high site ICC -> tile-centred)',
+  lst_k_iqr_norm: 'Seasonal surface temperature spread across clear passes',
+  lst_local_anom_mean: '210 m local cooling/warming anomaly (evaporative cooling; near-zero ICC -> kept direct)',
+  lst_local_anom_p90: '90th-percentile 210 m local thermal contrast',
+  emis_b10_mean_norm: 'Thermal emissivity separating bare soil, built-up, and water',
+  clear_obs_frac: 'Clear-sky thermal observation fraction (4-neighbor cloud masked)',
+  slope_deg_norm: 'Copernicus GLO-30 terrain slope (major driver of canopy height & runoff)',
+  tpi_50m_norm: '50 m micro-topographic ridge/depression index',
+  tpi_300m_norm: '300 m hillslope vs valley position index',
+  tpi_1000m_norm: '1,000 m watershed relief position index',
+  tri_norm: 'Terrain ruggedness index (local surface roughness)',
+  twi_proxy_norm: 'Topographic wetness proxy (drainage accumulation & wet paddy basins)',
+  road_presence_10m: 'Exact 10 m OpenStreetMap road corridor presence',
+  traffic_cap_density_50m: '50 m local street capacity density',
+  traffic_cap_density_250m: '250 m neighborhood road density (separates settlements under clouds)',
+  traffic_cap_density_1000m: '1,010 m urban / peri-urban transport density',
+  log_dist_major_arterial_norm: 'Log distance to nearest major arterial road (capped at 5 km)',
+  intersection_density_250m: '250 m street intersection density',
+  rail_corridor_density_250m: '250 m rail corridor density',
+  alos_hh_db_norm: '25 m L-band HH backscatter (cloud-piercing surface & inundation bounce)',
+  alos_hv_db_norm: '25 m L-band HV cross-pol bounce (woody canopy & crop volume)',
+  alos_rvi_l: 'L-band Radar Vegetation Index 4*HV/(HH+HV) (separates canopy under monsoon clouds)',
+  alos_hh_minus_hv_norm: 'L-band HH minus HV polarization ratio (flat water vs leafy volume)',
+  alos_local_anom_210m: '210 m local L-band backscatter contrast',
+};
+
+const MARIMO_SCENARIO_LABELS: { id: MarimoScenarioId; short: string; defaultChannel: string }[] = [
+  { id: 'monsoon_0s2', short: 'Monsoon Blackout (0-S2)', defaultChannel: 'alos_rvi_l' },
+  { id: 'worldcover_2bs', short: 'Full-Year 2B-S (32D)', defaultChannel: 'twi_proxy_norm' },
+  { id: 'thermal_icc', short: 'Thermal ICC Audit (10D)', defaultChannel: 'lst_local_anom_mean' },
+  { id: 'canopy_terrain', short: 'Forest Terrain & L-Band', defaultChannel: 'slope_deg_norm' },
+  { id: 'jrc_water', short: 'JRC Surface Water (1984-2024)', defaultChannel: 'alos_hh_db_norm' },
+  { id: 'uscrn_soil', short: 'USCRN 5 cm Soil Moisture', defaultChannel: 'co_db_n_mean' },
+  { id: 'uscrn_no_gwettop', short: 'USCRN Without GWETTOP', defaultChannel: 'log1p_rain_prev_72h' },
+];
+
 let verifiedSample: VerifiedSampleBundle | null = null;
 let studySummary: StudySummaryBundle | null = null;
-let marimoMounted = false;
+let marimoCurrentUrl = '';
+let routeState: ExplorerRouteState = {
+  tab: 'physics',
+  lens: 'all',
+  regime: 'monsoon',
+  morph: 100,
+  site: 'all',
+  stream: 'all',
+  channel: 'alos_rvi_l',
+  colorBy: 'label',
+  minPct: 0,
+  maxPct: 100,
+  scenario: 'monsoon_0s2',
+  mode: 'fused_icc',
+  iccFilter: 'all',
+  marimoColorBy: 'label',
+  showCode: false,
+  view: 'plain',
+  usecase: 'soil',
+  km: 11,
+  stack: 'za_aw22',
+};
+
+function syncBrowserHash(patch?: Partial<ExplorerRouteState>): void {
+  if (patch) {
+    routeState = { ...routeState, ...patch };
+  }
+  const nextHash = serializeExplorerHash(routeState);
+  if (window.location.hash !== nextHash) {
+    try {
+      window.history.replaceState(null, '', nextHash);
+    } catch {
+      window.location.hash = nextHash;
+    }
+  }
+}
+
+async function copyShareUrlWithFeedback(btn: HTMLButtonElement | null, state: Partial<ExplorerRouteState>): Promise<void> {
+  const url = buildCanonicalShareUrl(CANONICAL_URL, state);
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    // Fallback for restricted clipboard contexts
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch { /* ignore */ }
+    ta.remove();
+  }
+  if (btn) {
+    const prev = btn.textContent ?? 'Copy Link';
+    btn.classList.add('copied');
+    btn.textContent = 'Link Copied!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.textContent = prev;
+    }, 1600);
+  }
+}
+
+function focusSectionById(sectionId?: string): void {
+  if (!sectionId) return;
+  const el = document.getElementById(sectionId);
+  if (!el) return;
+  requestAnimationFrame(() => {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('card-highlight');
+    setTimeout(() => el.classList.remove('card-highlight'), 1800);
+  });
+}
+
+function colorHeatmapRgb(t: number): string {
+  const f = Math.max(0, Math.min(1, t));
+  if (f < 0.5) {
+    const u = f * 2;
+    const r = Math.round(30 + (20 - 30) * u);
+    const g = Math.round(64 + (184 - 64) * u);
+    const b = Math.round(175 + (166 - 175) * u);
+    return `rgb(${r},${g},${b})`;
+  }
+  const u = (f - 0.5) * 2;
+  const r = Math.round(20 + (245 - 20) * u);
+  const g = Math.round(184 + (158 - 184) * u);
+  const b = Math.round(166 + (11 - 166) * u);
+  return `rgb(${r},${g},${b})`;
+}
 
 let wbState: WorkbenchState = {
   mode: 'none',
@@ -239,9 +383,12 @@ function renderAppShell(): void {
               Spin the 3D multi-sensor stack, auto-download and process any region on Earth locally on your machine, explore high-dimensional embeddings in WebAssembly Marimo, and sign our Open Letter to NASA &amp; ISRO.
             </p>
           </div>
-          <div class="privacy-badge" title="All raster math, bounds checks, ICC projection, weight compilation, and Marimo Python run directly on your device">
-            <span class="privacy-dot"></span>
-            100% Client-Side Browser &amp; WASM Compute
+          <div class="header-actions">
+            <button id="btn-copy-current-link" class="btn btn-primary" style="padding:7px 13px; font-size:12.5px;" title="Copy a direct shareable URL for the current tab, lens, and active filters">Copy Direct Link to View</button>
+            <div class="privacy-badge" title="All raster math, bounds checks, ICC projection, weight compilation, and Marimo Python run directly on your device">
+              <span class="privacy-dot"></span>
+              100% Client-Side Browser &amp; WASM Compute
+            </div>
           </div>
         </div>
 
@@ -268,8 +415,11 @@ function renderAppShell(): void {
       <!-- TAB 1: 3D INTERACTIVE STACK, EMBEDDING MORPH, & SATELLITE PHYSICS -->
       <section id="tab-physics" class="tab-panel active">
         <div class="grid-2">
-          <div class="card">
-            <h2>3D Tile-Boundary Plugin Stack (Drag to Orbit)</h2>
+          <div id="card-3d-stack" class="card">
+            <div class="card-head">
+              <h2>3D Tile-Boundary Plugin Stack (Drag to Orbit)</h2>
+              <button class="btn-link-share" data-share-shortcut="3d-stack" title="Copy direct link to 3D Tile-Boundary Stack">Copy Link</button>
+            </div>
             <p class="lead">
               Watch how physical and road-corridor layers snap onto the exact 10 m integer UTM grid beside frozen <code>TESSERA v2.0</code> without modifying a single backbone weight.
             </p>
@@ -291,17 +441,27 @@ function renderAppShell(): void {
             </div>
           </div>
 
-          <div class="card">
-            <h2>3D Embedding Space Morph: TESSERA Alone &rarr; + GeoPlugin</h2>
+          <div id="card-3d-embed" class="card">
+            <div class="card-head">
+              <h2>3D Embedding Morph &amp; Added-Number Filter</h2>
+              <button id="btn-share-3d-embed" class="btn-link-share" title="Copy direct link to this exact 3D scenario and added-number filter">Copy Link</button>
+            </div>
             <p class="lead">
-              Real verified pixels across 6 Indian landscapes. Drag the morph slider from 0% to 100% and orbit in 3D to see how adding physical plugin numbers separates monsoon and land-cover clusters.
+              Real verified pixels across 6 Indian landscapes. Filter by scenario, landscape, and any specific added physical/activity number to see where each added number sits in the embedding space.
             </p>
-            <div class="controls-bar" style="margin-bottom:10px;">
+            <div class="controls-bar" style="margin-bottom:8px;">
               <div class="control-group">
-                <label for="sel-3d-regime">Real Verified Regime</label>
+                <label for="sel-3d-regime">Scenario Regime</label>
                 <select id="sel-3d-regime">
                   <option value="monsoon" selected>0-S2 Monsoon Blackout (+ All-Weather 22D)</option>
-                  <option value="wc">Full-Year Land Cover (2B-S + ICC-Projected 32D)</option>
+                  <option value="wc">Full-Year Land Cover (2B-S + Fine 32D)</option>
+                  <option value="jrc">Surface Water Regimes (JRC 1984-2024)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label for="sel-3d-site">Landscape Filter</label>
+                <select id="sel-3d-site">
+                  <option value="all" selected>All 6 Indian Landscapes (360 px)</option>
                 </select>
               </div>
               <div class="control-group">
@@ -309,18 +469,52 @@ function renderAppShell(): void {
                 <input id="sl-3d-morph" type="range" min="0" max="100" value="100" />
               </div>
             </div>
-            <div class="canvas-wrap">
-              <canvas id="cv-3d-embed" class="interactive-3d" width="560" height="360"></canvas>
+            <div class="controls-bar" style="margin-bottom:10px;">
+              <div class="control-group">
+                <label for="sel-3d-stream">Added-Number Stream</label>
+                <select id="sel-3d-stream">
+                  <option value="all" selected>All Added Channels</option>
+                  <option value="alos">ALOS PALSAR L-Band (6D)</option>
+                  <option value="terrain">Terrain Morphology (8D)</option>
+                  <option value="traffic">OSM Traffic &amp; Roads (8D)</option>
+                  <option value="thermal">Landsat Thermal (10D)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label for="sel-3d-channel">Inspect Added Number</label>
+                <select id="sel-3d-channel"></select>
+              </div>
+              <div class="control-group">
+                <label for="sel-3d-color">Color 3D Cloud By</label>
+                <select id="sel-3d-color">
+                  <option value="label" selected>Ground-Truth Class</option>
+                  <option value="channel">Selected Added Number (Heatmap)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label for="sl-3d-minpct">Highlight Percentile Window <span id="val-3d-pct">0% – 100%</span></label>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <input id="sl-3d-minpct" type="range" min="0" max="90" step="5" value="0" title="Minimum percentile" />
+                  <input id="sl-3d-maxpct" type="range" min="10" max="100" step="5" value="100" title="Maximum percentile" />
+                </div>
+              </div>
             </div>
+            <div class="canvas-wrap">
+              <canvas id="cv-3d-embed" class="interactive-3d" width="560" height="340"></canvas>
+            </div>
+            <div id="embed-filter-readout" class="status-msg" style="margin-top:8px;"></div>
             <div class="btn-row" style="margin-top:8px;">
               <button id="btn-animate-morph" class="btn btn-primary">Animate 0% &rarr; 100% Separation</button>
-              <button id="btn-jump-marimo" class="btn">Inspect Exact Numbers in Marimo WASM &rarr;</button>
+              <button id="btn-jump-marimo" class="btn">Open This Exact Filter in Marimo WASM &rarr;</button>
             </div>
           </div>
         </div>
 
-        <div class="card">
-          <h2>Why Three Satellites Work Better Than One</h2>
+        <div id="card-three-satellites" class="card">
+          <div class="card-head">
+            <h2>Why Three Satellites Work Better Than One</h2>
+            <button class="btn-link-share" data-share-shortcut="three-satellites" title="Copy direct link to Three-Satellite Physics Simulator">Copy Link</button>
+          </div>
           <p class="lead">
             Drag monsoon clouds, crop canopy, and topsoil wetness to compare sunlight cameras (Sentinel-2), 5.55 cm radar (Sentinel-1), and 24.2 cm L-band radar (NASA-ISRO NISAR).
           </p>
@@ -344,8 +538,11 @@ function renderAppShell(): void {
         </div>
 
         <div class="grid-2">
-          <div class="card">
-            <h2>400&times; Sharper Farm Detail &amp; Lower Moisture Error</h2>
+          <div id="card-village-grid" class="card">
+            <div class="card-head">
+              <h2>400&times; Sharper Farm Detail &amp; Lower Moisture Error</h2>
+              <button class="btn-link-share" data-share-shortcut="village-grid" title="Copy direct link to 10 m vs 200 m Farm Detail Demo">Copy Link</button>
+            </div>
             <p class="lead">
               Official NASA 200 m <code>L3_SME2</code> averages 4 hectares (~10 acres) into 1 value. In our retrospective <code>USCRN</code> benchmark, adding multi-sensor GeoPlugins cuts pooled error from 0.117 to <strong>0.087 m&sup3;/m&sup3;</strong> on identical quality-checked frames (<code>n = 70</code>; <code>0.090</code> without <code>GWETTOP</code>) while separating 400 individual 10 m cells.
             </p>
@@ -363,8 +560,11 @@ function renderAppShell(): void {
             <div id="village-grid-readout" class="status-msg"></div>
           </div>
 
-          <div class="card">
-            <h2>Repeat-Pass Ploughing, Flooding &amp; Harvest Detection</h2>
+          <div id="card-timeline" class="card">
+            <div class="card-head">
+              <h2>Repeat-Pass Ploughing, Flooding &amp; Harvest Detection</h2>
+              <button class="btn-link-share" data-share-shortcut="timeline" title="Copy direct link to 12-Day Repeat-Pass Timeline">Copy Link</button>
+            </div>
             <p class="lead">
               NISAR passes every 12 days. Slide the field disturbance day to watch backscatter (<code>GCOV</code>) and 12-day ground stillness (<code>GUNW</code> coherence) summarize into deterministic physics numbers.
             </p>
@@ -379,8 +579,11 @@ function renderAppShell(): void {
           </div>
         </div>
 
-        <div class="card">
-          <h2>All 8 Public Data Streams &amp; The 12 <code>NISAR_Stats_12D</code> Numbers</h2>
+        <div id="card-streams" class="card">
+          <div class="card-head">
+            <h2>All 8 Public Data Streams &amp; The 12 <code>NISAR_Stats_12D</code> Numbers</h2>
+            <button class="btn-link-share" data-share-shortcut="streams" title="Copy direct link to 8 Public Streams & 12 NISAR Numbers">Copy Link</button>
+          </div>
           <p class="lead">
             Click any of our 8 evaluated public streams (or the 12 zero-training NISAR formulas below) to inspect its spatial class, measured site <code>ICC</code> across 108 Indian landscapes, download cost, and attachment rule.
           </p>
@@ -393,19 +596,22 @@ function renderAppShell(): void {
 
       <!-- TAB 2: AUTO-REGION EXPLORER, CREDENTIAL MODES, SIMILARITY SEARCH & WASM WORKBENCH -->
       <section id="tab-workbench" class="tab-panel">
-        <div class="card">
-          <h2>Auto-Download &amp; Process Any Region on Earth (100% On Your Machine)</h2>
+        <div id="card-wb-stream" class="card">
+          <div class="card-head">
+            <h2>Auto-Download &amp; Process Any Region on Earth (100% On Your Machine)</h2>
+            <button class="btn-link-share" data-share-shortcut="workbench" title="Copy direct link to Region Explorer & WASM Workbench">Copy Link</button>
+          </div>
           <p class="lead">
             Unlike traditional server-bound portals, every raster transform, UTM snap, bounds audit, <code>ChannelICCProjector</code>, K-means cluster, similarity search, and <code>ForwardWeightCompiler</code> executes directly inside your browser. Choose a region and credential mode below.
           </p>
 
           <div class="btn-row">
-            <button class="btn region-preset" data-name="Odisha Coastal Paddy" data-bbox="85.80,20.30,85.90,20.40">Odisha Coastal Paddy</button>
-            <button class="btn region-preset" data-name="Assam Brahmaputra Floodplain" data-bbox="91.70,26.10,91.80,26.20">Assam Floodplain</button>
-            <button class="btn region-preset" data-name="Kutch Semi-Arid Dryland" data-bbox="69.60,23.20,69.70,23.30">Kutch Dryland</button>
-            <button class="btn region-preset" data-name="Punjab Irrigated Cropland" data-bbox="74.80,31.30,74.90,31.40">Punjab Cropland</button>
-            <button class="btn region-preset" data-name="Bastar Central Forest" data-bbox="81.20,19.60,81.30,19.70">Bastar Forest</button>
-            <button class="btn region-preset" data-name="Kolhapur Western Ghats" data-bbox="74.20,16.70,74.30,16.80">Western Ghats</button>
+            <button class="btn region-preset" data-preset="odisha" data-name="Odisha Coastal Paddy" data-bbox="85.80,20.30,85.90,20.40">Odisha Coastal Paddy</button>
+            <button class="btn region-preset" data-preset="assam" data-name="Assam Brahmaputra Floodplain" data-bbox="91.70,26.10,91.80,26.20">Assam Floodplain</button>
+            <button class="btn region-preset" data-preset="kutch" data-name="Kutch Semi-Arid Dryland" data-bbox="69.60,23.20,69.70,23.30">Kutch Dryland</button>
+            <button class="btn region-preset" data-preset="punjab" data-name="Punjab Irrigated Cropland" data-bbox="74.80,31.30,74.90,31.40">Punjab Cropland</button>
+            <button class="btn region-preset" data-preset="bastar" data-name="Bastar Central Forest" data-bbox="81.20,19.60,81.30,19.70">Bastar Forest</button>
+            <button class="btn region-preset" data-preset="ghats" data-name="Kolhapur Western Ghats" data-bbox="74.20,16.70,74.30,16.80">Western Ghats</button>
           </div>
 
           <div class="controls-bar">
@@ -526,8 +732,11 @@ function renderAppShell(): void {
           </div>
         </div>
 
-        <div class="card">
-          <h3>Or Load Your Own Local Satellite Files (100% Offline)</h3>
+        <div id="card-wb-upload" class="card">
+          <div class="card-head">
+            <h3>Or Load Your Own Local Satellite Files (100% Offline)</h3>
+            <button class="btn-link-share" data-share-shortcut="upload" title="Copy direct link to Offline Local Satellite Upload">Copy Link</button>
+          </div>
           <div class="grid-3">
             <div class="drop-box">
               <label for="file-nisar">1. NISAR Multi-Pass CSV or Multi-Band GeoTIFF</label>
@@ -557,13 +766,16 @@ function renderAppShell(): void {
           </div>
         </div>
 
-        <div class="card">
+        <div id="card-wb-catalog" class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
               <h3 style="margin-bottom:3px;">Community Contributed Regions Catalog</h3>
               <p class="lead" style="margin-bottom:0;">Processed <code>.geoplugin.json</code> tiles and metrics shared by users via platform test-case runs and opt-in community uploads (synced to D1 &amp; GitHub).</p>
             </div>
-            <button id="btn-refresh-catalog" class="btn">Refresh Catalog</button>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn-link-share" data-share-shortcut="catalog">Copy Link</button>
+              <button id="btn-refresh-catalog" class="btn">Refresh Catalog</button>
+            </div>
           </div>
           <div id="catalog-wrap" class="table-scroll"></div>
         </div>
@@ -571,22 +783,37 @@ function renderAppShell(): void {
 
       <!-- TAB 3: MARIMO WASM HIGH-DIMENSIONAL EMBEDDING LAB -->
       <section id="tab-marimo" class="tab-panel">
-        <div class="card">
+        <div id="card-marimo" class="card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
             <div>
-              <h2>Marimo High-Dimensional Embedding &amp; Plugin Numbers Lab (Pyodide WASM)</h2>
+              <h2>Marimo High-Dimensional Embedding &amp; Added-Numbers Lab (Pyodide WASM)</h2>
               <p class="lead" style="margin-bottom:8px;">
-                Built with <code>marimo</code> (inspired by <code>marimo-team/examples/explore_high_dimensional_data</code>) and compiled to WebAssembly.
-                Brush-select any cluster of real 10 m pixels or USCRN soil-moisture overpasses to inspect the exact <code>TESSERA v2.0</code> embeddings beside every physical/activity plugin number we added, audit per-channel site <code>ICC</code>, and verify how each number helps TESSERA.
+                Built with <code>marimo</code> and compiled to WebAssembly. Pick any scenario below, filter the distinct physical and activity numbers we added to frozen <code>TESSERA v2.0</code> (by stream, site-<code>ICC</code> band, or value percentile), and brush-select embedding clusters live.
               </p>
             </div>
             <div class="btn-row" style="margin:0;">
-              <a class="btn btn-primary" href="./marimo-explorer/index.html" target="_blank" rel="noopener">Open Fullscreen WASM Notebook &nearr;</a>
-              <button id="btn-copy-marimo-uv" class="btn">Copy Local <code>uv run marimo</code> Command</button>
+              <button id="btn-share-marimo" class="btn-link-share" title="Copy direct link to this Marimo scenario">Copy Scenario Link</button>
+              <a id="lnk-marimo-fullscreen" class="btn btn-primary" href="./marimo-explorer/index.html?view-as=present" target="_blank" rel="noopener">Open Fullscreen WASM &nearr;</a>
+              <button id="btn-copy-marimo-uv" class="btn">Copy Local <code>uv run marimo</code></button>
             </div>
           </div>
-          <div id="marimo-mount" style="margin-top:12px;">
-            <div class="status-msg">Click to boot Pyodide WebAssembly Marimo notebook inside this tab (takes ~5–10 seconds on first load, 100% client-side CPU).</div>
+
+          <div class="marimo-code-banner">
+            <div>
+              <strong>Code is hidden by default</strong> for clean interactive exploration. You can switch Python code back on at any time — using the button on the right, or by pressing <code>Ctrl+.</code> / <code>&#8984;+.</code> (or clicking the bottom-right App/Code icon inside the notebook) — to inspect every cell, edit parameters or Python code, and <strong>re-run it directly in your browser using your own device's CPU</strong>.
+            </div>
+            <button id="btn-toggle-marimo-code" class="btn btn-secondary" style="white-space:nowrap;">Show &amp; Edit Python Code</button>
+          </div>
+
+          <div class="shortcut-strip" role="region" aria-label="Marimo Scenario Presets">
+            <span class="shortcut-label">Jump to Scenario:</span>
+            ${MARIMO_SCENARIO_LABELS.map(
+              (sc) => `<button class="pill-btn marimo-scenario-btn" data-scenario="${sc.id}" data-channel="${sc.defaultChannel}">${sc.short}</button>`,
+            ).join('')}
+          </div>
+
+          <div id="marimo-mount" style="margin-top:10px;">
+            <div class="status-msg">Booting Pyodide WebAssembly Marimo notebook inside this tab (takes ~5–10 seconds on first load, 100% client-side CPU).</div>
           </div>
         </div>
       </section>
@@ -594,8 +821,11 @@ function renderAppShell(): void {
       <!-- TAB 4: SIGNABLE & SHAREABLE OPEN LETTER TO NASA & ISRO -->
       <section id="tab-letter" class="tab-panel">
         <div class="grid-2" style="grid-template-columns: minmax(340px, 1.35fr) minmax(300px, 0.95fr);">
-          <div class="card">
-            <h2>Open Letter to NASA (ASF DAAC) &amp; ISRO (NRSC Bhoonidhi)</h2>
+          <div id="card-letter-text" class="card">
+            <div class="card-head">
+              <h2>Open Letter to NASA (ASF DAAC) &amp; ISRO (NRSC Bhoonidhi)</h2>
+              <button class="btn-link-share" data-share-shortcut="open-letter" title="Copy direct link to the Open Letter">Copy Link</button>
+            </div>
             <p class="lead">
               A constructive, evidence-backed community request to turn open 2026 NISAR and Earth-observation archives into immediately usable 10 m infrastructure for district water offices, farming communities, and small labs.
             </p>
@@ -624,8 +854,11 @@ function renderAppShell(): void {
           </div>
 
           <div>
-            <div class="card">
-              <h2>Sign This Open Letter</h2>
+            <div id="card-letter-sign" class="card">
+              <div class="card-head">
+                <h2>Sign This Open Letter</h2>
+                <button class="btn-link-share" data-share-shortcut="sign-letter" title="Copy direct link to Sign the Open Letter">Copy Link</button>
+              </div>
               <div class="stat-tile" style="margin-bottom:14px;">
                 <div class="stat-label">Verified Signatures Recorded</div>
                 <div id="letter-count" class="stat-value">Loading...</div>
@@ -681,7 +914,7 @@ function renderAppShell(): void {
 
       <!-- TAB 5: 120-SITE, 36-TEST STUDY, PLANNER, & PUBLIC MEDIA PACK -->
       <section id="tab-study" class="tab-panel">
-        <div class="card">
+        <div id="card-scorecard" class="card">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
             <div>
               <h2 style="margin-bottom:4px;">Verified 120-Site, 36-Primary-Test Scorecard (0.0-Diff CPU Replay)</h2>
@@ -690,6 +923,7 @@ function renderAppShell(): void {
               </p>
             </div>
             <div class="btn-row" style="margin:0;">
+              <button id="btn-share-scorecard" class="btn-link-share" title="Copy direct link to current scorecard view">Copy Link</button>
               <button id="btn-view-plain" class="btn btn-primary">Plain-Language View</button>
               <button id="btn-view-tech" class="btn">All 36 Locked Tests (Technical)</button>
               <button id="btn-view-icc" class="btn">Empirical Site ICC Table (108 Sites)</button>
@@ -698,9 +932,15 @@ function renderAppShell(): void {
           <div id="scorecard-wrap" class="table-scroll" style="margin-top:14px;"></div>
         </div>
 
-        <div class="card">
-          <h2>Honest Task Suitability Advisor &amp; Hardware / Offline-Phone Planner</h2>
-          <div class="grid-2">
+        <div id="card-advisor" class="card">
+          <div class="card-head">
+            <h2>Honest Task Suitability Advisor &amp; Hardware / Offline-Phone Planner</h2>
+            <div class="btn-row" style="margin:0;">
+              <button id="btn-share-advisor" class="btn-link-share" title="Copy direct link to this task advisory">Copy Advisor Link</button>
+              <button id="btn-share-planner" class="btn-link-share" title="Copy direct link to this hardware planner estimate">Copy Planner Link</button>
+            </div>
+          </div>
+          <div id="card-planner" class="grid-2">
             <div>
               <div class="control-group" style="margin-bottom:10px;">
                 <label for="sel-usecase">Select Your Field or Research Goal</label>
@@ -737,8 +977,19 @@ function renderAppShell(): void {
           </div>
         </div>
 
-        <div class="card">
-          <h2>Public Diagrams &amp; Animated Explainers (Free Under AGPL-3.0)</h2>
+        <div id="card-deeplinks" class="card">
+          <h2>Shareable Deep Links Directory (1-Click Copy)</h2>
+          <p class="lead">
+            Share direct links straight into any tab, interactive Marimo scenario, added-number filter, scorecard view, or the Open Letter.
+          </p>
+          <div id="deeplink-directory" class="deeplink-grid"></div>
+        </div>
+
+        <div id="card-media" class="card">
+          <div class="card-head">
+            <h2>Public Diagrams &amp; Animated Explainers (Free Under AGPL-3.0)</h2>
+            <button class="btn-link-share" data-share-shortcut="media" title="Copy direct link to Public Diagrams & Animated Explainers">Copy Link</button>
+          </div>
           <p class="lead">
             All 300-DPI diagrams and looping GIFs summarize the verified 120-site, 36-primary-test GeoPlugin &amp; NISAR-TESSERA study (AGPL-3.0-or-later).
           </p>
@@ -754,23 +1005,26 @@ function renderAppShell(): void {
   `;
 }
 
-function setupAudienceLens(): void {
+function setupAudienceLens(): (lens: LensId, silent?: boolean) => void {
   const btns = Array.from(document.querySelectorAll<HTMLButtonElement>('.lens-btn'));
   const note = document.getElementById('lens-note')!;
+  const setLens = (k: LensId, silent = false) => {
+    btns.forEach((x) => x.classList.toggle('active', (x.dataset.lens ?? 'all') === k));
+    note.textContent = LENS_MESSAGES[k] ?? LENS_MESSAGES.all;
+    routeState.lens = k;
+    if (!silent) syncBrowserHash();
+  };
   btns.forEach((b) => {
-    b.addEventListener('click', () => {
-      const k = b.dataset.lens ?? 'all';
-      btns.forEach((x) => x.classList.toggle('active', x === b));
-      note.textContent = LENS_MESSAGES[k] ?? LENS_MESSAGES.all;
-    });
+    b.addEventListener('click', () => setLens((b.dataset.lens ?? 'all') as LensId));
   });
+  return setLens;
 }
 
-function setupTabs(onTabChange: (tabId: string) => void): (tabId: string) => void {
+function setupTabs(onTabChange: (tabId: TabId, silent: boolean) => void): (tabId: TabId, silent?: boolean) => void {
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.tab-btn'));
   const panels = Array.from(document.querySelectorAll<HTMLElement>('.tab-panel'));
 
-  const activate = (target: string) => {
+  const activate = (target: TabId, silent = false) => {
     buttons.forEach((b) => {
       const active = b.dataset.tab === target;
       b.classList.toggle('active', active);
@@ -779,14 +1033,25 @@ function setupTabs(onTabChange: (tabId: string) => void): (tabId: string) => voi
     panels.forEach((p) => {
       p.classList.toggle('active', p.id === `tab-${target}`);
     });
-    onTabChange(target);
+    routeState.tab = target;
+    onTabChange(target, silent);
+    if (!silent) {
+      routeState.section = undefined;
+      syncBrowserHash();
+    }
   };
 
-  buttons.forEach((btn) => btn.addEventListener('click', () => activate(btn.dataset.tab!)));
+  buttons.forEach((btn) => btn.addEventListener('click', () => activate(btn.dataset.tab as TabId)));
   return activate;
 }
 
-function initPhysicsAnd3DTab(activateTab: (id: string) => void): void {
+interface PhysicsTabController {
+  applyRoute: (r: ExplorerRouteState) => void;
+}
+
+function initPhysicsAnd3DTab(
+  openMarimoWithState: (patch: Partial<ExplorerRouteState>) => void,
+): PhysicsTabController {
   // 1. 3D Tile-Boundary Stack
   const cv3d = document.getElementById('cv-3d-stack') as HTMLCanvasElement;
   const slExplode = document.getElementById('sl-3d-explode') as HTMLInputElement;
@@ -805,33 +1070,173 @@ function initPhysicsAnd3DTab(activateTab: (id: string) => void): void {
     autoSpin: (document.getElementById('chk-3d-spin') as HTMLInputElement).checked,
   }));
 
-  // 2. 3D Embedding Space Morph Visualizer (driven by real verified pixels!)
+  // 2. 3D Embedding Space Morph Visualizer + Interactive Added-Number Filter
   const cvEmbed = document.getElementById('cv-3d-embed') as HTMLCanvasElement;
   const selRegime = document.getElementById('sel-3d-regime') as HTMLSelectElement;
+  const selSite = document.getElementById('sel-3d-site') as HTMLSelectElement;
+  const selStream = document.getElementById('sel-3d-stream') as HTMLSelectElement;
+  const selChannel = document.getElementById('sel-3d-channel') as HTMLSelectElement;
+  const selColor = document.getElementById('sel-3d-color') as HTMLSelectElement;
   const slMorph = document.getElementById('sl-3d-morph') as HTMLInputElement;
   const valMorph = document.getElementById('val-3d-morph')!;
-  slMorph.addEventListener('input', () => {
-    valMorph.textContent = `${slMorph.value}%`;
-  });
+  const slMinPct = document.getElementById('sl-3d-minpct') as HTMLInputElement;
+  const slMaxPct = document.getElementById('sl-3d-maxpct') as HTMLInputElement;
+  const valPct = document.getElementById('val-3d-pct')!;
+  const readoutEl = document.getElementById('embed-filter-readout')!;
 
-  const getPoints3D = (): Embedding3DPoint[] => {
-    if (!verifiedSample) return [];
-    const isMon = selRegime.value === 'monsoon';
-    return verifiedSample.pixels.map((px) => ({
-      base: isMon ? px.pca3_monsoon_base : px.pca3_wc_base,
-      fused: isMon ? px.pca3_monsoon_fused : px.pca3_wc_fused,
-      label: px.worldcover_label,
-    }));
+  if (verifiedSample) {
+    verifiedSample.landscapes.forEach((sc) => {
+      const opt = document.createElement('option');
+      opt.value = sc.site_id;
+      opt.textContent = `${sc.region} (${sc.state})`;
+      selSite.appendChild(opt);
+    });
+  }
+
+  const populateChannelOptions = (preferred?: string) => {
+    const chNames = verifiedSample?.plugin_za32_channel_names ?? ['alos_rvi_l'];
+    const streamKey = (selStream.value as keyof typeof STREAM_CHANNEL_RANGES) || 'all';
+    const [startIdx, endIdx] = STREAM_CHANNEL_RANGES[streamKey] ?? [0, chNames.length];
+    const isMonsoon = selRegime.value === 'monsoon';
+    const effectiveStart = isMonsoon && streamKey === 'all' ? 10 : startIdx;
+    const prev = preferred ?? selChannel.value;
+    selChannel.innerHTML = '';
+    for (let i = effectiveStart; i < Math.min(endIdx, chNames.length); i++) {
+      const cname = chNames[i];
+      const icc = verifiedSample?.pan_india_48train_icc_per_channel?.[i];
+      const opt = document.createElement('option');
+      opt.value = cname;
+      opt.textContent = icc !== undefined ? `${cname} (ICC ${icc.toFixed(2)})` : cname;
+      selChannel.appendChild(opt);
+    }
+    const available = Array.from(selChannel.options).map((o) => o.value);
+    if (prev && available.includes(prev)) {
+      selChannel.value = prev;
+    } else if (isMonsoon && available.includes('alos_rvi_l')) {
+      selChannel.value = 'alos_rvi_l';
+    } else if (available.includes('twi_proxy_norm')) {
+      selChannel.value = 'twi_proxy_norm';
+    } else if (available.length > 0) {
+      selChannel.value = available[0];
+    }
   };
 
+  populateChannelOptions('alos_rvi_l');
+
+  const getFiltered3DState = () => {
+    if (!verifiedSample) {
+      return { points: [] as Embedding3DPoint[], footerNote: 'Loading verified pixels...' };
+    }
+    const isMon = selRegime.value === 'monsoon';
+    const isJrc = selRegime.value === 'jrc';
+    const siteFilter = selSite.value;
+    const chNames = verifiedSample.plugin_za32_channel_names;
+    const chIdx = Math.max(0, chNames.indexOf(selChannel.value));
+    const chName = chNames[chIdx] ?? 'alos_rvi_l';
+    const minP = Math.min(Number(slMinPct.value), Number(slMaxPct.value));
+    const maxP = Math.max(Number(slMinPct.value), Number(slMaxPct.value));
+
+    const pool = siteFilter === 'all'
+      ? verifiedSample.pixels
+      : verifiedSample.pixels.filter((px) => px.site_id === siteFilter);
+
+    const vals = pool.map((px) => px.plugin_za32[chIdx] ?? 0);
+    const sorted = [...vals].sort((a, b) => a - b);
+    const pctAt = (p: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor((p / 100) * (sorted.length - 1))))] ?? 0;
+    const vLo = pctAt(minP);
+    const vHi = pctAt(maxP);
+    const vMin = sorted[0] ?? 0;
+    const vMax = sorted[sorted.length - 1] ?? 1;
+    const span = Math.max(vMax - vMin, 1e-6);
+    const colorByChannel = selColor.value === 'channel';
+
+    let activeCount = 0;
+    let sumActive = 0;
+    const classCounts = new Map<string, number>();
+
+    const points: Embedding3DPoint[] = pool.map((px, i) => {
+      const v = vals[i];
+      const inRange = v >= vLo - 1e-12 && v <= vHi + 1e-12;
+      const lbl = isJrc ? px.jrc_class : px.worldcover_label;
+      if (inRange) {
+        activeCount++;
+        sumActive += v;
+        classCounts.set(lbl, (classCounts.get(lbl) ?? 0) + 1);
+      }
+      return {
+        base: isMon ? px.pca3_monsoon_base : px.pca3_wc_base,
+        fused: isMon ? px.pca3_monsoon_fused : px.pca3_wc_fused,
+        label: lbl,
+        color: colorByChannel ? colorHeatmapRgb((v - vMin) / span) : undefined,
+        dimmed: !inRange,
+      };
+    });
+
+    const iccVal = verifiedSample.pan_india_48train_icc_per_channel?.[chIdx] ?? 0;
+    const isProj = (verifiedSample.pan_india_48train_projected_indices ?? []).includes(chIdx);
+    const topClasses = Array.from(classCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([k, n]) => `${k} (${n})`)
+      .join(', ');
+    const meanActive = activeCount > 0 ? sumActive / activeCount : 0;
+    const help = CHANNEL_SHORT_HELP[chName] ?? 'Physical / activity feature attached on 10 m UTM grid.';
+
+    readoutEl.innerHTML =
+      `<strong>Added Number <code>${chName}</code></strong> (48-train site ICC = <strong>${iccVal.toFixed(3)}</strong> · ${isProj ? 'Centred by ChannelICCProjector' : 'Kept direct in physical units'}) — ${help}<br/>` +
+      `<strong>Active Slice (${minP}%–${maxP}%):</strong> <code>${activeCount}/${pool.length}</code> pixels in range [<code>${vLo.toFixed(3)}</code>, <code>${vHi.toFixed(3)}</code>], mean = <code>${meanActive.toFixed(3)}</code> · Top classes in slice: ${topClasses || 'None'}.`;
+
+    return {
+      points,
+      footerNote: `${activeCount}/${pool.length} pixels in ${chName} [${minP}%–${maxP}%] · ${colorByChannel ? 'Blue=low, Teal=mid, Amber=high' : 'Colored by ground-truth class'} · Drag to rotate`,
+    };
+  };
+
+  let cached3D = getFiltered3DState();
+  const refresh3DFilter = (syncHash = true) => {
+    const lo = Math.min(Number(slMinPct.value), Number(slMaxPct.value));
+    const hi = Math.max(Number(slMinPct.value), Number(slMaxPct.value));
+    valMorph.textContent = `${slMorph.value}%`;
+    valPct.textContent = `${lo}% – ${hi}%`;
+    cached3D = getFiltered3DState();
+    if (syncHash) {
+      syncBrowserHash({
+        tab: 'physics',
+        regime: selRegime.value as 'monsoon' | 'wc' | 'jrc',
+        morph: Number(slMorph.value),
+        site: selSite.value,
+        stream: selStream.value as 'all' | 'terrain' | 'traffic' | 'alos' | 'thermal',
+        channel: selChannel.value,
+        colorBy: selColor.value as 'label' | 'channel',
+        minPct: lo,
+        maxPct: hi,
+      });
+    }
+  };
+
+  selRegime.addEventListener('change', () => {
+    populateChannelOptions();
+    refresh3DFilter(true);
+  });
+  selStream.addEventListener('change', () => {
+    populateChannelOptions();
+    refresh3DFilter(true);
+  });
+  [selSite, selChannel, selColor, slMorph, slMinPct, slMaxPct].forEach((el) => {
+    el.addEventListener('input', () => refresh3DFilter(true));
+  });
+
   create3DEmbeddingMorphSim(cvEmbed, () => ({
-    points: getPoints3D(),
+    points: cached3D.points,
     morph: Number(slMorph.value) / 100,
     autoSpin: true,
     regimeLabel:
       selRegime.value === 'monsoon'
-        ? '0-S2 Monsoon Cloud Blackout (6 India Sites)'
-        : 'Full-Year WorldCover (2B-S + ICC-Projected 32D)',
+        ? '0-S2 Monsoon Cloud Blackout (All-Weather 22D)'
+        : selRegime.value === 'jrc'
+          ? 'Surface Water Regimes (JRC 1984-2024)'
+          : 'Full-Year Land Cover (2B-S + Fine 32D)',
+    footerNote: cached3D.footerNote,
   }));
 
   document.getElementById('btn-animate-morph')!.addEventListener('click', () => {
@@ -841,11 +1246,45 @@ function initPhysicsAnd3DTab(activateTab: (id: string) => void): void {
       valMorph.textContent = `${cur}%`;
       cur += 2;
       if (cur <= 100) requestAnimationFrame(step);
+      else refresh3DFilter(true);
     };
     requestAnimationFrame(step);
   });
 
-  document.getElementById('btn-jump-marimo')!.addEventListener('click', () => activateTab('marimo'));
+  document.getElementById('btn-share-3d-embed')!.addEventListener('click', (ev) => {
+    copyShareUrlWithFeedback(ev.currentTarget as HTMLButtonElement, {
+      tab: 'physics',
+      section: 'card-3d-embed',
+      lens: routeState.lens,
+      regime: selRegime.value as 'monsoon' | 'wc' | 'jrc',
+      morph: Number(slMorph.value),
+      site: selSite.value,
+      stream: selStream.value as 'all' | 'terrain' | 'traffic' | 'alos' | 'thermal',
+      channel: selChannel.value,
+      colorBy: selColor.value as 'label' | 'channel',
+      minPct: Math.min(Number(slMinPct.value), Number(slMaxPct.value)),
+      maxPct: Math.max(Number(slMinPct.value), Number(slMaxPct.value)),
+    });
+  });
+
+  document.getElementById('btn-jump-marimo')!.addEventListener('click', () => {
+    const mappedScenario: MarimoScenarioId =
+      selRegime.value === 'monsoon'
+        ? 'monsoon_0s2'
+        : selRegime.value === 'jrc'
+          ? 'jrc_water'
+          : selStream.value === 'thermal'
+            ? 'thermal_icc'
+            : selStream.value === 'terrain' || selStream.value === 'alos'
+              ? 'canopy_terrain'
+              : 'worldcover_2bs';
+    openMarimoWithState({
+      scenario: mappedScenario,
+      marimoChannel: selChannel.value,
+      marimoColorBy: selColor.value === 'channel' ? 'channel' : 'label',
+      showCode: false,
+    });
+  });
 
   // 3. 3-Satellite Cloud & Canopy Sim
   const slCloud = document.getElementById('sl-cloud') as HTMLInputElement;
@@ -941,6 +1380,22 @@ function initPhysicsAnd3DTab(activateTab: (id: string) => void): void {
     chGrid.appendChild(btn);
   });
   selectChannel(0);
+
+  return {
+    applyRoute(r: ExplorerRouteState) {
+      if (r.regime) selRegime.value = r.regime;
+      if (r.stream) selStream.value = r.stream;
+      populateChannelOptions(r.channel);
+      if (r.site && Array.from(selSite.options).some((o) => o.value === r.site)) {
+        selSite.value = r.site;
+      }
+      if (r.colorBy) selColor.value = r.colorBy;
+      if (r.morph !== undefined) slMorph.value = String(r.morph);
+      if (r.minPct !== undefined) slMinPct.value = String(r.minPct);
+      if (r.maxPct !== undefined) slMaxPct.value = String(r.maxPct);
+      refresh3DFilter(false);
+    },
+  };
 }
 
 function drawWorkbenchPreview(): void {
@@ -1811,17 +2266,71 @@ function initWorkbenchTab(): void {
   refreshCommunityCatalog();
 }
 
-function mountMarimoIfNeeded(): void {
-  if (marimoMounted) return;
-  marimoMounted = true;
+function mountOrUpdateMarimo(forceReload = false): void {
+  const src = buildMarimoIframeSrc(routeState);
+  const fullLnk = document.getElementById('lnk-marimo-fullscreen') as HTMLAnchorElement | null;
+  if (fullLnk) fullLnk.href = src;
+
+  const toggleBtn = document.getElementById('btn-toggle-marimo-code') as HTMLButtonElement | null;
+  if (toggleBtn) {
+    toggleBtn.textContent = routeState.showCode
+      ? 'Hide Python Code (App View)'
+      : 'Show & Edit Python Code';
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.marimo-scenario-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.scenario === (routeState.scenario ?? 'monsoon_0s2'));
+  });
+
+  if (!forceReload && marimoCurrentUrl === src) return;
+  marimoCurrentUrl = src;
   const mount = document.getElementById('marimo-mount')!;
-  mount.innerHTML = `<iframe class="marimo-frame" src="./marimo-explorer/index.html" title="GeoPlugin & TESSERA Marimo WASM High-Dimensional Embedding Explorer" loading="lazy"></iframe>`;
+  mount.innerHTML = `<iframe class="marimo-frame" src="${src}" title="GeoPlugin & TESSERA Marimo WASM High-Dimensional Embedding Explorer" loading="lazy"></iframe>`;
 }
 
 function initMarimoTab(): void {
-  document.getElementById('btn-copy-marimo-uv')!.addEventListener('click', async () => {
+  document.querySelectorAll<HTMLButtonElement>('.marimo-scenario-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sc = btn.dataset.scenario as MarimoScenarioId;
+      const ch = btn.dataset.channel;
+      routeState = {
+        ...routeState,
+        tab: 'marimo',
+        scenario: sc,
+        marimoChannel: ch,
+        marimoColorBy: sc === 'monsoon_0s2' || sc === 'thermal_icc' || sc === 'uscrn_soil' || sc === 'uscrn_no_gwettop' ? 'channel' : 'label',
+      };
+      syncBrowserHash();
+      mountOrUpdateMarimo(true);
+    });
+  });
+
+  document.getElementById('btn-toggle-marimo-code')!.addEventListener('click', () => {
+    routeState = { ...routeState, tab: 'marimo', showCode: !routeState.showCode };
+    syncBrowserHash();
+    mountOrUpdateMarimo(true);
+  });
+
+  document.getElementById('btn-share-marimo')!.addEventListener('click', (ev) => {
+    copyShareUrlWithFeedback(ev.currentTarget as HTMLButtonElement, {
+      tab: 'marimo',
+      lens: routeState.lens,
+      scenario: routeState.scenario ?? 'monsoon_0s2',
+      mode: routeState.mode,
+      iccFilter: routeState.iccFilter,
+      marimoColorBy: routeState.marimoColorBy,
+      marimoChannel: routeState.marimoChannel,
+      showCode: routeState.showCode,
+    });
+  });
+
+  document.getElementById('btn-copy-marimo-uv')!.addEventListener('click', async (ev) => {
     const cmd = 'uv run marimo edit notebooks/explore_geoplugin_embeddings.py';
+    const btn = ev.currentTarget as HTMLButtonElement;
     try { await navigator.clipboard.writeText(cmd); } catch { /* ignore */ }
+    const prev = btn.innerHTML;
+    btn.textContent = 'Command Copied!';
+    setTimeout(() => { btn.innerHTML = prev; }, 1500);
   });
 }
 
@@ -1884,8 +2393,8 @@ function initLetterTab(): void {
   (document.getElementById('btn-share-mail') as HTMLAnchorElement).href =
     `mailto:?subject=${encodeURIComponent('Open Letter to NASA & ISRO: Ready-to-Use 10 m Seasonal NISAR Tiles')}&body=${encodeURIComponent(`${shareText}\n\n${shareUrl}`)}`;
 
-  document.getElementById('btn-share-copy')!.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(shareUrl); } catch { /* ignore */ }
+  document.getElementById('btn-share-copy')!.addEventListener('click', (ev) => {
+    copyShareUrlWithFeedback(ev.currentTarget as HTMLButtonElement, { tab: 'letter', section: 'card-letter-text' });
   });
   document.getElementById('btn-print-letter')!.addEventListener('click', () => window.print());
   document.getElementById('btn-dl-letter-md')!.addEventListener('click', () => {
@@ -1928,16 +2437,23 @@ function initLetterTab(): void {
   refreshSignatures();
 }
 
-function initStudyTab(): void {
+interface StudyTabController {
+  applyRoute: (r: ExplorerRouteState) => void;
+}
+
+function initStudyTab(navigateToHash: (hash: string) => void): StudyTabController {
   const wrap = document.getElementById('scorecard-wrap')!;
   const btnPlain = document.getElementById('btn-view-plain') as HTMLButtonElement;
   const btnTech = document.getElementById('btn-view-tech') as HTMLButtonElement;
   const btnIcc = document.getElementById('btn-view-icc') as HTMLButtonElement;
+  let currentView: 'plain' | 'tech' | 'icc' = 'plain';
 
-  const renderScorecard = (mode: 'plain' | 'tech' | 'icc') => {
+  const renderScorecard = (mode: 'plain' | 'tech' | 'icc', sync = true) => {
+    currentView = mode;
     btnPlain.classList.toggle('btn-primary', mode === 'plain');
     btnTech.classList.toggle('btn-primary', mode === 'tech');
     btnIcc.classList.toggle('btn-primary', mode === 'icc');
+    if (sync) syncBrowserHash({ tab: 'study', view: mode });
 
     if (mode === 'plain') {
       wrap.innerHTML = `
@@ -2014,10 +2530,18 @@ function initStudyTab(): void {
     `;
   };
 
-  btnPlain.addEventListener('click', () => renderScorecard('plain'));
-  btnTech.addEventListener('click', () => renderScorecard('tech'));
-  btnIcc.addEventListener('click', () => renderScorecard('icc'));
-  renderScorecard('plain');
+  btnPlain.addEventListener('click', () => renderScorecard('plain', true));
+  btnTech.addEventListener('click', () => renderScorecard('tech', true));
+  btnIcc.addEventListener('click', () => renderScorecard('icc', true));
+  renderScorecard('plain', false);
+
+  document.getElementById('btn-share-scorecard')!.addEventListener('click', (ev) => {
+    copyShareUrlWithFeedback(ev.currentTarget as HTMLButtonElement, {
+      tab: 'study',
+      section: 'card-scorecard',
+      view: currentView,
+    });
+  });
 
   // Task Suitability Advisor
   const selUse = document.getElementById('sel-usecase') as HTMLSelectElement;
@@ -2031,18 +2555,27 @@ function initStudyTab(): void {
     coarse: { cls: 'stop', badge: 'PROVISIONAL GUARDRAIL — AUDIT SITE ICC BEFORE ATTACHMENT', body: 'Uncentred coarse Class II layers (Met_Annual_10D, TROPOMI_NO2_6D, Elev_ASL_1D, ICC >= 0.78) lowered core WorldCover mean site F1 from 0.3188 to 0.1957 (pooled 0.4985 -> 0.4321). Site centring recovered 0.3079 (+0.1122, P3.1 p_holm = 0.01016, still below 2B-L alone).' },
     old_crop: { cls: 'stop', badge: 'NOT RECOMMENDED — STALE LABELS ON 2 TEST SITES', body: 'Pairing 2026 radar with 2021–2022 AgriFieldNet crop labels on B = 2 test sites degraded pooled transfer (0.1725 -> 0.1461 / 0.0314). Two test sites cannot isolate crop rotation from label age, alignment error, or regional shift; evaluate with same-season labels.' },
   };
-  const renderAdv = () => {
+  const renderAdv = (sync = false) => {
     const it = advisories[selUse.value] ?? advisories.soil;
     advOut.className = `advisory-box ${it.cls}`;
     advOut.innerHTML = `<strong>${it.badge}</strong><p style="margin:6px 0 0;">${it.body}</p>`;
+    if (sync) syncBrowserHash({ tab: 'study', usecase: selUse.value as ExplorerRouteState['usecase'] });
   };
-  selUse.addEventListener('change', renderAdv);
-  renderAdv();
+  selUse.addEventListener('change', () => renderAdv(true));
+  renderAdv(false);
+
+  document.getElementById('btn-share-advisor')!.addEventListener('click', (ev) => {
+    copyShareUrlWithFeedback(ev.currentTarget as HTMLButtonElement, {
+      tab: 'study',
+      section: 'card-advisor',
+      usecase: selUse.value as ExplorerRouteState['usecase'],
+    });
+  });
 
   // Planner
   const inKm = document.getElementById('in-plan-km') as HTMLInputElement;
   const selStack = document.getElementById('sel-plan-stack') as HTMLSelectElement;
-  const updatePlanner = () => {
+  const updatePlanner = (sync = false) => {
     const km = Math.max(1, Number(inKm.value) || 11);
     const blocks = (km * km) / 121.0;
     const cfg =
@@ -2063,9 +2596,64 @@ function initStudyTab(): void {
       `uv run python -m geoplugin.cli check-bounds --manifest ./${cfg.flag}.geoplugin.json`,
       `uv run marimo edit notebooks/explore_geoplugin_embeddings.py`,
     ].join('\n');
+    if (sync) syncBrowserHash({ tab: 'study', km, stack: selStack.value as ExplorerRouteState['stack'] });
   };
-  [inKm, selStack].forEach((e) => e.addEventListener('input', updatePlanner));
-  updatePlanner();
+  [inKm, selStack].forEach((e) => e.addEventListener('input', () => updatePlanner(true)));
+  updatePlanner(false);
+
+  document.getElementById('btn-share-planner')!.addEventListener('click', (ev) => {
+    copyShareUrlWithFeedback(ev.currentTarget as HTMLButtonElement, {
+      tab: 'study',
+      section: 'card-planner',
+      km: Math.max(1, Number(inKm.value) || 11),
+      stack: selStack.value as ExplorerRouteState['stack'],
+    });
+  });
+
+  // Shareable Deep Links Directory
+  const deepLinks = [
+    { label: '3D Tile-Boundary Stack', hash: '#3d-stack', desc: 'Interactive 3D UTM plugin layers beside frozen TESSERA' },
+    { label: '3D Monsoon Added-Number Filter', hash: '#monsoon', desc: '0-S2 Monsoon Cloud Blackout colored by ALOS L-band RVI' },
+    { label: 'Marimo Lab: Monsoon Blackout (0-S2)', hash: '#marimo-monsoon', desc: 'Filter Terrain, Traffic & ALOS numbers live in browser WASM' },
+    { label: 'Marimo Lab: USCRN 5 cm Soil Moisture', hash: '#marimo-soil', desc: 'Explore 164 real USCRN passes & NISAR_Stats_12D channels' },
+    { label: 'Marimo Lab: Soil Without GWETTOP', hash: '#marimo-no-gwettop', desc: 'D5 sensitivity ablation dropping modeled MERRA-2 wetness' },
+    { label: 'Marimo Lab: Thermal ICC Audit', hash: '#marimo-thermal', desc: 'Contrast regional Kelvin heat (ICC 0.836) vs 210 m local cooling' },
+    { label: 'Marimo Lab: Open Editable Python Code', hash: '#marimo-code', desc: 'Launch directly with Python cells open for editing on browser CPU' },
+    { label: 'Workbench: 6-Landscape .safetensors Compiler', hash: '#compiler', desc: 'Auto-runs ChannelICCProjector + ForwardWeightCompiler in browser' },
+    { label: 'Workbench: Double-Click Similarity Search', hash: '#similarity', desc: '24x24 monsoon village grid with live cosine similarity heatmap' },
+    { label: 'Open Letter to NASA & ISRO', hash: '#open-letter', desc: 'Read & sign the 10 m seasonal NISAR COG community request' },
+    { label: 'All 36 Locked Primary Tests (Technical)', hash: '#all-36-tests', desc: 'Full 8-family Holm scorecard with site-mean & pooled scores' },
+    { label: 'Empirical 108-Site ICC Table', hash: '#icc-table', desc: 'Measured uniform-pixel site ICC across all 8 public streams' },
+  ];
+  const dlDir = document.getElementById('deeplink-directory')!;
+  dlDir.innerHTML = deepLinks
+    .map(
+      (d) => `
+      <div class="deeplink-item">
+        <strong>${d.label}</strong>
+        <span style="color:var(--muted);">${d.desc}</span>
+        <code>${CANONICAL_URL}/${d.hash}</code>
+        <div class="btn-row" style="margin:4px 0 0;">
+          <button class="btn-link-share dl-open-btn" data-hash="${d.hash}">Open Here</button>
+          <button class="btn-link-share dl-copy-btn" data-hash="${d.hash}">Copy Link</button>
+        </div>
+      </div>
+    `,
+    )
+    .join('');
+  dlDir.querySelectorAll<HTMLButtonElement>('.dl-open-btn').forEach((b) => {
+    b.addEventListener('click', () => navigateToHash(b.dataset.hash!));
+  });
+  dlDir.querySelectorAll<HTMLButtonElement>('.dl-copy-btn').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const fullUrl = `${CANONICAL_URL}/${b.dataset.hash!}`;
+      try { await navigator.clipboard.writeText(fullUrl); } catch { /* ignore */ }
+      const prev = b.textContent;
+      b.classList.add('copied');
+      b.textContent = 'Copied!';
+      setTimeout(() => { b.classList.remove('copied'); b.textContent = prev; }, 1500);
+    });
+  });
 
   // Public Media Gallery (relative ./media/ paths for GitHub Pages + local preview!)
   const items = [
@@ -2092,6 +2680,19 @@ function initStudyTab(): void {
     `,
     )
     .join('');
+
+  return {
+    applyRoute(r: ExplorerRouteState) {
+      if (r.view) renderScorecard(r.view, false);
+      if (r.usecase) {
+        selUse.value = r.usecase;
+        renderAdv(false);
+      }
+      if (r.km !== undefined) inKm.value = String(r.km);
+      if (r.stack) selStack.value = r.stack;
+      if (r.km !== undefined || r.stack) updatePlanner(false);
+    },
+  };
 }
 
 async function loadVerifiedBundles(): Promise<void> {
@@ -2109,24 +2710,89 @@ async function loadVerifiedBundles(): Promise<void> {
 
 async function boot(): Promise<void> {
   renderAppShell();
-  setupAudienceLens();
+  const setLens = setupAudienceLens();
   const activateTab = setupTabs((tabId) => {
-    if (tabId === 'marimo') mountMarimoIfNeeded();
+    if (tabId === 'marimo') mountOrUpdateMarimo(false);
     if (tabId === 'workbench' && wbState.mode !== 'none') drawWorkbenchPreview();
   });
 
   await loadVerifiedBundles();
-  initPhysicsAnd3DTab(activateTab);
+
+  const openMarimoWithState = (patch: Partial<ExplorerRouteState>) => {
+    routeState = { ...routeState, ...patch, tab: 'marimo', section: 'card-marimo' };
+    activateTab('marimo', true);
+    syncBrowserHash();
+    mountOrUpdateMarimo(true);
+    focusSectionById('card-marimo');
+  };
+
+  const physicsCtrl = initPhysicsAnd3DTab(openMarimoWithState);
   initWorkbenchTab();
   initMarimoTab();
   initLetterTab();
-  initStudyTab();
 
-  // Honor deep links (#letter, #marimo, #workbench, #study)
-  const hash = window.location.hash.replace('#', '');
-  if (['physics', 'workbench', 'marimo', 'letter', 'study'].includes(hash)) {
-    activateTab(hash);
-  }
+  let applyRouteFromLocation = (_hash: string, _search = '') => {};
+  const studyCtrl = initStudyTab((h) => {
+    window.location.hash = h;
+    applyRouteFromLocation(h, '');
+  });
+
+  // Global header Copy Direct Link button
+  document.getElementById('btn-copy-current-link')!.addEventListener('click', (ev) => {
+    copyShareUrlWithFeedback(ev.currentTarget as HTMLButtonElement, routeState);
+  });
+
+  // Per-card shortcut share buttons
+  document.querySelectorAll<HTMLButtonElement>('[data-share-shortcut]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const slug = btn.dataset.shareShortcut!;
+      const fullUrl = `${CANONICAL_URL}/#${slug}`;
+      try { await navigator.clipboard.writeText(fullUrl); } catch { /* ignore */ }
+      const prev = btn.textContent;
+      btn.classList.add('copied');
+      btn.textContent = 'Link Copied!';
+      setTimeout(() => { btn.classList.remove('copied'); btn.textContent = prev; }, 1500);
+    });
+  });
+
+  applyRouteFromLocation = (hashStr: string, searchStr = '') => {
+    if (!hashStr && !searchStr) return;
+    const parsed = parseExplorerRoute(hashStr, searchStr);
+    routeState = { ...routeState, ...parsed };
+    if (parsed.lens) setLens(parsed.lens, true);
+    activateTab(parsed.tab, true);
+
+    if (parsed.tab === 'physics') {
+      physicsCtrl.applyRoute(parsed);
+    } else if (parsed.tab === 'workbench') {
+      if (parsed.preset) {
+        const presetBtn = document.querySelector<HTMLButtonElement>(`.region-preset[data-preset="${parsed.preset}"]`);
+        presetBtn?.click();
+      }
+      if (parsed.cred) {
+        (document.getElementById('sel-cred-mode') as HTMLSelectElement).value = parsed.cred;
+        updatePolicyBannerUI();
+      }
+      if (parsed.demo === '6site') {
+        document.getElementById('btn-run-real-6site')?.click();
+      } else if (parsed.demo === 'uscrn') {
+        document.getElementById('btn-run-real-uscrn')?.click();
+      } else if (parsed.demo === 'village') {
+        document.getElementById('btn-demo-village')?.click();
+      }
+    } else if (parsed.tab === 'marimo') {
+      mountOrUpdateMarimo(true);
+    } else if (parsed.tab === 'study') {
+      studyCtrl.applyRoute(parsed);
+    }
+
+    if (parsed.section) focusSectionById(parsed.section);
+  };
+
+  applyRouteFromLocation(window.location.hash, window.location.search);
+  window.addEventListener('hashchange', () => {
+    applyRouteFromLocation(window.location.hash, '');
+  });
 }
 
 boot();

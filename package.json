@@ -14,7 +14,7 @@
     "test-py": "uv run pytest notebooks/explore_geoplugin_embeddings.py",
     "typecheck": "tsc --noEmit",
     "extract-samples": "uv run python scripts/extract_verified_samples.py",
-    "build-marimo": "uv run marimo check notebooks/explore_geoplugin_embeddings.py && uv run marimo check notebooks/explore_geoplugin_embeddings.py --select MW && uv run marimo export html-wasm --no-sandbox notebooks/explore_geoplugin_embeddings.py -o public/marimo-explorer --mode run --show-code -f",
+    "build-marimo": "uv run marimo check notebooks/explore_geoplugin_embeddings.py && uv run marimo check notebooks/explore_geoplugin_embeddings.py --select MW && uv run marimo export html-wasm --no-sandbox notebooks/explore_geoplugin_embeddings.py -o public/marimo-explorer --mode edit --no-show-code -f",
     "d1-migrate-local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {

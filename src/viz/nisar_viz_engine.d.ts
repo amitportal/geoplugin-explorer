@@ -20,6 +20,8 @@ export interface Embedding3DPoint {
   base: [number, number, number];
   fused: [number, number, number];
   label: string;
+  color?: string;
+  dimmed?: boolean;
 }
 
 export interface EmbeddingMorph3DState {
@@ -27,6 +29,7 @@ export interface EmbeddingMorph3DState {
   morph: number;
   autoSpin?: boolean;
   regimeLabel?: string;
+  footerNote?: string;
 }
 
 export function createCloudCanopySim(

@@ -699,6 +699,8 @@ export function create3DEmbeddingMorphSim(canvas, getState) {
     'Built-up': '#ef4444',
     'Bare / Sparse': '#a8a29e',
     'Permanent Water': '#38bdf8',
+    'Seasonal Water': '#fbbf24',
+    'Dry Land': '#94a3b8',
     'Herbaceous Wetland': '#a78bfa',
     'Mangroves': '#14b8a6',
   };
@@ -772,15 +774,16 @@ export function create3DEmbeddingMorphSim(canvas, getState) {
       const proj = project3d(x, y, z, W, H, scale);
       return {
         ...proj,
-        color: CLASS_PALETTE[pt.label] || '#38bdf8',
+        color: pt.color || CLASS_PALETTE[pt.label] || '#38bdf8',
+        dimmed: Boolean(pt.dimmed),
       };
     });
     rendered.sort((a, b) => b.depth - a.depth);
 
     for (const p of rendered) {
-      const rad = Math.max(2.3, 4.1 * p.k);
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = Math.max(0.35, Math.min(0.95, 0.85 - p.depth * 0.14));
+      const rad = p.dimmed ? Math.max(1.5, 2.3 * p.k) : Math.max(2.5, 4.3 * p.k);
+      ctx.fillStyle = p.dimmed ? '#475569' : p.color;
+      ctx.globalAlpha = p.dimmed ? 0.14 : Math.max(0.38, Math.min(0.96, 0.88 - p.depth * 0.14));
       ctx.beginPath();
       ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2);
       ctx.fill();
@@ -798,9 +801,14 @@ export function create3DEmbeddingMorphSim(canvas, getState) {
           : `Morphing Embedding Space: ${Math.round(morph * 100)}% GeoPlugin Weight`;
     ctx.fillText(`${regimeLabel} · ${stateDesc}`, 12, 20);
 
+    const activeCount = points.filter((pt) => !pt.dimmed).length;
     ctx.fillStyle = '#94a3b8';
     ctx.font = '10.5px system-ui, sans-serif';
-    ctx.fillText(`Real verified pixels (n=${points.length}) · Drag to rotate 3D cloud`, 12, H - 10);
+    ctx.fillText(
+      st.footerNote || `Real verified pixels (${activeCount}/${points.length} active) · Drag to rotate 3D cloud`,
+      12,
+      H - 10,
+    );
 
     rafId = requestAnimationFrame(frame);
   }

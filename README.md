@@ -31,6 +31,23 @@ This repository powers the public **GeoPlugin & NISAR-TESSERA Companion Explorer
    - Calls for standard `10 m` seasonal/annual `NISAR_Stats_12D` COGs (`~15–20 MB/tile`), per-pass COG/Zarr mirrors of the 5 core `L2_GCOV`/`L2_GUNW` layers, and open `.geoplugin.json` tile-boundary manifests.
    - Supports a public signatory wall or count-only privacy backed by Cloudflare D1 (`migrations/0001_init.sql`).
 
+## Direct Deep Links
+
+Share links directly into any tab, scenario, or added-number filter:
+
+- 3D Tile-Boundary Stack: `https://amitportal.github.io/geoplugin-explorer/#3d-stack`
+- 3D Monsoon Cloud Blackout (`0-S2`) Added-Number Filter: `https://amitportal.github.io/geoplugin-explorer/#monsoon`
+- Marimo Lab — Monsoon Cloud Blackout (`0-S2`, code hidden by default, editable in browser): `https://amitportal.github.io/geoplugin-explorer/#marimo-monsoon`
+- Marimo Lab — USCRN `5 cm` Soil Moisture: `https://amitportal.github.io/geoplugin-explorer/#marimo-soil`
+- Marimo Lab — USCRN Without Modeled `GWETTOP`: `https://amitportal.github.io/geoplugin-explorer/#marimo-no-gwettop`
+- Marimo Lab — Thermal `ICC` Audit (`Landsat_Thermal_10D`): `https://amitportal.github.io/geoplugin-explorer/#marimo-thermal`
+- Marimo Lab — Open Directly in Editable Python Code Mode: `https://amitportal.github.io/geoplugin-explorer/#marimo-code`
+- Browser `.safetensors` Compiler (`6` Indian Landscapes): `https://amitportal.github.io/geoplugin-explorer/#compiler`
+- Double-Click Cosine Similarity Search (`24x24` Village Demo): `https://amitportal.github.io/geoplugin-explorer/#similarity`
+- Open Letter to NASA & ISRO: `https://amitportal.github.io/geoplugin-explorer/#open-letter`
+- All 36 Locked Primary Tests (Technical Scorecard): `https://amitportal.github.io/geoplugin-explorer/#all-36-tests`
+- Empirical 108-Site `ICC` Table: `https://amitportal.github.io/geoplugin-explorer/#icc-table`
+
 ## Local Development (Using `uv` and Node)
 
 ```bash
