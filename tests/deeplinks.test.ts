@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildCanonicalShareUrl,
@@ -82,5 +84,46 @@ describe('GeoPlugin Explorer Deep-Link Routing & Marimo WASM URLs', () => {
       view: 'icc',
     });
     expect(url).toBe('https://amitportal.github.io/geoplugin-explorer/#tab=study&section=card-scorecard&view=icc');
+  });
+
+  it('resolves Interactive Step-by-Step Tutorial shortcuts (#tutorial, #lesson-1..#lesson-6) and forwards lesson to Marimo', () => {
+    expect(parseExplorerRoute('#tutorial')).toMatchObject({
+      tab: 'marimo',
+      lesson: '1',
+      scenario: 'monsoon_0s2',
+      showCode: false,
+    });
+    expect(parseExplorerRoute('#lesson-3')).toMatchObject({
+      tab: 'marimo',
+      lesson: '3',
+      scenario: 'thermal_icc',
+      marimoChannel: 'lst_local_anom_mean',
+    });
+    expect(parseExplorerRoute('#lesson-4')).toMatchObject({
+      tab: 'marimo',
+      lesson: '4',
+      scenario: 'uscrn_soil',
+    });
+
+    const iframeUrl = buildMarimoIframeSrc({
+      lesson: '3',
+      scenario: 'thermal_icc',
+      marimoColorBy: 'channel',
+      marimoChannel: 'lst_local_anom_mean',
+      showCode: false,
+    });
+    expect(iframeUrl).toContain('view-as=present');
+    expect(iframeUrl).toContain('lesson=3');
+    expect(iframeUrl).toContain('scenario=thermal_icc');
+  });
+
+  it('exports Marimo WASM index.html with auto_instantiate=true and on_cell_change=autorun so cells run by default', () => {
+    const htmlPath = resolve(__dirname, '../public/marimo-explorer/index.html');
+    const html = readFileSync(htmlPath, 'utf-8');
+    expect(html).not.toContain('"auto_instantiate": false');
+    expect(html).not.toContain('&quot;auto_instantiate&quot;: false');
+    expect(html).toContain('"auto_instantiate": true');
+    expect(html).toContain('"on_cell_change": "autorun"');
+    expect(html).toContain('"configOverrides": {"runtime": {"auto_instantiate": true, "on_cell_change": "autorun", "reactive_tests": false}}');
   });
 });

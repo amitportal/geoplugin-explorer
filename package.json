@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "GeoPlugin & NISAR-TESSERA Companion Explorer: 3D physics & embedding stack, client-side WASM region processor, Marimo high-dimensional embedding lab, Cloudflare Worker API, and Open Letter to NASA & ISRO.",
+  "description": "GeoPlugin & NISAR-TESSERA Companion Explorer: 3D physics & embedding stack, client-side WASM region processor, Marimo high-dimensional embedding lab, Cloudflare Worker API, Open Letter to NASA & ISRO, and public outreach pack.",
   "author": "Amit Kumar <k.a.m.i.t@protonmail.com>",
   "license": "AGPL-3.0-or-later",
   "scripts": {
@@ -14,7 +14,9 @@
     "test-py": "uv run pytest notebooks/explore_geoplugin_embeddings.py",
     "typecheck": "tsc --noEmit",
     "extract-samples": "uv run python scripts/extract_verified_samples.py",
-    "build-marimo": "uv run marimo check notebooks/explore_geoplugin_embeddings.py && uv run marimo check notebooks/explore_geoplugin_embeddings.py --select MW && uv run marimo export html-wasm --no-sandbox notebooks/explore_geoplugin_embeddings.py -o public/marimo-explorer --mode edit --no-show-code -f",
+    "sync-viz": "uv run python .local/programmable_viz/render_public_visuals.py && uv run python .local/programmable_viz/sync_to_frontend.py",
+    "build-marimo": "uv run python scripts/build_marimo_wasm.py",
+    "build-docx": "uv run python scripts/build_public_outreach_docx.py",
     "d1-migrate-local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {

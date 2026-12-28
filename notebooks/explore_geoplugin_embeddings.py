@@ -10,22 +10,27 @@
 # ]
 # ///
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""GeoPlugin & NISAR-TESSERA High-Dimensional Embedding Explorer (WASM-Compatible Marimo App).
+"""GeoPlugin & NISAR-TESSERA: Interactive Step-by-Step Tutorial & Embedding Lab (WASM-Compatible Marimo App).
 
 Author: Amit Kumar <k.a.m.i.t@protonmail.com>
 License: AGPL-3.0-or-later
 
 Runs 100% locally in the browser via WebAssembly (Pyodide) or via `uv run marimo edit`.
-Supports deep-linked scenario URLs (?scenario=monsoon_0s2&color_by=channel&channel=alos_rvi_l),
-hidden code by default with full browser-side editing and re-execution, interactive filtering
-of added physical and human-activity numbers by stream, site ICC band, and value percentile,
-plus live spatially grouped (GroupKFold) verification comparing frozen TESSERA vs +GeoPlugin.
+Auto-runs on startup so visitors see live interactive explanations, animations, and charts
+immediately without clicking "Run all stale cells". Supports deep-linked lesson and scenario
+URLs (?lesson=1&scenario=monsoon_0s2&color_by=channel&channel=alos_rvi_l), hidden code by
+default with full browser-side editing and re-execution, interactive filtering of added
+physical and human-activity numbers by stream, site ICC band, and value percentile, plus
+live spatially grouped (GroupKFold) verification comparing frozen TESSERA vs +GeoPlugin.
 """
 
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="full", app_title="GeoPlugin & TESSERA High-Dimensional Embedding Explorer")
+app = marimo.App(
+    width="full",
+    app_title="GeoPlugin & TESSERA Interactive Step-by-Step Tutorial & Embedding Lab",
+)
 
 
 @app.cell(hide_code=True)
@@ -104,7 +109,7 @@ def _(np):
         # ALOS PALSAR 6D
         "alos_hh_db_norm": ("ALOS PALSAR L-Band", "25 m L-band HH backscatter (penetrates clouds & upper canopy; 2021 mosaic)"),
         "alos_hv_db_norm": ("ALOS PALSAR L-Band", "25 m L-band HV cross-pol backscatter (volume scattering from woody biomass)"),
-        "alos_rvi_l": ("ALOS PALSAR L-Band", "L-band Radar Vegetation Index 4*HV/(HH+HV) (canopy volume structure)"),
+        "alos_rvi_l": ("ALOS PALSAR L-Band", "L-band Radar Vegetation Index 4 × HV / (HH + HV) (canopy volume structure)"),
         "alos_hh_minus_hv_norm": ("ALOS PALSAR L-Band", "HH minus HV polarization ratio (surface vs volume bounce)"),
         "alos_local_anom_210m": ("ALOS PALSAR L-Band", "210 m local L-band backscatter contrast"),
         "valid_alos_flag": ("ALOS PALSAR L-Band", "Validity indicator for ALOS PALSAR coverage"),
@@ -201,6 +206,351 @@ def _(np):
         },
     }
 
+    MEDIA_ASSETS: list[dict[str, str]] = [
+        {
+            "gif": "01_three_eyes_monsoon_canopy.gif",
+            "png": "01_three_eyes_in_the_sky.png",
+            "title": "Three Eyes Over Monsoon Farmland (Optical vs C-Band vs 24.2 cm L-Band)",
+            "caption": "Optical sunlight cameras stop at monsoon clouds; 5.55 cm C-band radar bounces off upper leaves; 24.2 cm NISAR L-band radar passes through clouds and leaves to sense wet 5 cm soil and tree trunks. Free under AGPL-3.0 (amitportal.github.io/geoplugin-explorer).",
+        },
+        {
+            "gif": "07_monsoon_embedding_separation.gif",
+            "png": "07_monsoon_embedding_separation.png",
+            "title": "Monsoon Cloud Blackout (0-S2): Real 10 m Embedding Cloud Separation",
+            "caption": "Real 10 m pixels across 6 Indian landscapes with zero optical Sentinel-2. Bolting 22 zero-account all-weather numbers (6.20 MiB mixed median per 11 km block) beside frozen TESSERA v2.0 lifted mean site Macro-F1 from 0.1840 to 0.2687 across 45 of 48 Indian sites (Holm p = 0.00006).",
+        },
+        {
+            "gif": "05_geoplugin_3d_layer_assembly.gif",
+            "png": "05_geoplugin_tile_boundary_stack.png",
+            "title": "GeoPlugin 10 m Tile-Boundary Stack (Zero Backbone Retraining)",
+            "caption": "Instead of retraining a 2-billion-parameter model on GPUs, GeoPlugin snaps physical and road layers beside frozen 10 m TESSERA v2.0 on the exact integer UTM grid and exports 3.7-13.1 KB self-contained .safetensors readout bundles.",
+        },
+        {
+            "gif": "06_regional_shortcut_icc_trap.gif",
+            "png": "06_regional_shortcut_icc_trap.png",
+            "title": "The Regional Shortcut Trap (Site ICC) & ChannelICCProjector",
+            "caption": "Raw regional surface temperature (ICC = 0.836) lets models memorize state climate instead of land cover. ChannelICCProjector subtracts each tile's unlabeled mean for ICC >= 0.50 while keeping 210 m local evaporative cooling (ICC = 0.00012) bit-identical — recovering +0.1122 site F1 on coarse Class II layers (P3.1, Holm p = 0.01016).",
+        },
+        {
+            "gif": "02_village_grid_400x_zoom.gif",
+            "png": "02_field_sharpness_10m_vs_200m.png",
+            "title": "400x Finer Pixel Sharpness & Lower 5 cm Soil-Moisture Error (10 m vs 200 m)",
+            "caption": "Inside one 200 m official L3_SME2 pixel (4 hectares), 10 m TESSERA + GeoPlugin resolves 400 individual farm-sized cells while lowering pooled 5 cm soil-moisture RMSE from 0.1175 to 0.0870 m3/m3 on identical quality-checked passes (n = 70 across 12 USCRN stations).",
+        },
+        {
+            "gif": "03_twelve_numbers_across_seasons.gif",
+            "png": "03_how_12_numbers_work.png",
+            "title": "How Repeat 12-Day NISAR Passes Become 12 Plain-Math Summary Numbers",
+            "caption": "Zero neural network training: 12 deterministic arithmetic summaries (NISAR_Stats_12D — averages, seasonal swings, vegetation ratio, slope adjustment, and 12-36-day stillness) beat a 752,545-parameter unit-norm radar encoder on 11 of 12 USCRN stations (0.1061 vs 0.1319 m3/m3, Holm p = 0.00391).",
+        },
+        {
+            "gif": "",
+            "png": "04_what_worked_and_what_did_not.png",
+            "title": "Verified 120-Site, 36-Test Verdict: Confirmed Gains & Honest Limits",
+            "caption": "Across 108 Indian landscapes and 12 USCRN stations (36 locked tests, 0.0-diff CPU replay), GeoPlugin recorded 10/26 multi-sensor Holm wins + 1/4 H2 win and 0 losses, while publishing every null and simpler baseline openly.",
+        },
+    ]
+
+    TUTORIAL_LESSONS: list[dict] = [
+        {
+            "id": "1",
+            "title": "Step 1 of 6 — Why Wavelength Decides What a Satellite Can See (Monsoon Cloud Blackout)",
+            "short": "Step 1: Three Eyes & Monsoon Clouds",
+            "scenario": "monsoon_0s2",
+            "default_color_by": "channel",
+            "default_channel": "alos_rvi_l",
+            "gif": "01_three_eyes_monsoon_canopy.gif",
+            "png": "01_three_eyes_in_the_sky.png",
+            "secondary_gif": "07_monsoon_embedding_separation.gif",
+            "secondary_png": "07_monsoon_embedding_separation.png",
+            "story": (
+                "Stand outside a room while music plays inside. High-pitched treble bounces off the walls; "
+                "deep low bass notes roll straight through them. That single fact about wave size governs every "
+                "Earth-observing satellite overhead.\n\n"
+                "During India's June-to-October monsoon, daylight cameras like **Sentinel-2** use tiny waves "
+                "(`0.5-2.2 micrometres`), far smaller than a cloud droplet — so clouds turn the picture pure white "
+                "for weeks right when farmers and flood offices need maps most. **Sentinel-1** sends `5.55 cm` "
+                "radar pulses that slip past clouds, yet bounce mostly off upper leaves and twigs. **NASA-ISRO NISAR** "
+                "and **ALOS** use `24.2 cm` L-band waves — roughly the length of a school ruler — which travel "
+                "through both rain clouds and upper leaves to feel standing water, woody trunks, and the top `5 cm` of wet soil."
+            ),
+            "try_now": (
+                "1. Look at **Control 2 (Feature Space)** below and switch between `TESSERA v2.0 Alone` and `TESSERA + ChannelICCProjector GeoPlugins`.\n"
+                "2. Drag **Dual-Block Plugin Gain (`tau`)** from `0.00` (zero plugin) up to `1.00`, watching the 2D cloud and the live **Spatially-Grouped Macro-F1** table jump.\n"
+                "3. Try coloring the scatter plot by **Ground-Truth Class** vs **Focus Added Number (`alos_rvi_l`)** to see how radar canopy volume separates trees, crops, and water even with zero optical images."
+            ),
+            "verified": (
+                "**Verified 120-Site Study (`P5.2` & `P2.1`):** Under controlled `0-S2` monsoon cloud blackout across "
+                "`48` held-out Indian test landscapes (`478,181` pixels), attaching `22` zero-account all-weather "
+                "numbers (`6.20 MiB` mixed median per `11 km` block across `103` tiles) lifted mean test-site Macro-F1 "
+                "from `0.1840` to `0.2687` on **`45` of `48` sites** (pooled `0.2754 -> 0.3730`, Holm `p = 0.00006`; "
+                "terrain and OSM roads alone still added `+0.0527`). On core `2026` NISAR with zero ALOS (`P2.1`), "
+                "mean site Macro-F1 rose from `0.1553` to `0.2313` on **`15` of `16` sites** (Holm `p = 0.00037`)."
+            ),
+            "quiz_question": "Test Your Intuition: During thick July monsoon clouds over flooded paddy fields, which signal actually passes through both clouds and top crop leaves to sense wet ground?",
+            "quiz_options": [
+                "Sentinel-2 daylight camera (0.5-2.2 micrometre sunlight)",
+                "Sentinel-1 short-wave C-band radar (5.55 cm waves)",
+                "Long-wave L-band radar like NASA-ISRO NISAR & ALOS (24.2 cm waves)",
+            ],
+            "quiz_answer": "Long-wave L-band radar like NASA-ISRO NISAR & ALOS (24.2 cm waves)",
+            "quiz_explain": (
+                "Exactly right! Just like low bass notes pass through walls while high notes bounce off, "
+                "24.2 cm L-band waves are much larger than cloud droplets and small leaves — so they pierce "
+                "both monsoon clouds and upper crop canopy to read wet soil, standing water, and woody structure."
+            ),
+        },
+        {
+            "id": "2",
+            "title": "Step 2 of 6 — Bolting New Physics Onto a Frozen Atlas (Without Retraining a Giant AI)",
+            "short": "Step 2: Frozen Atlas + Tile-Boundary Plugins",
+            "scenario": "worldcover_2bs",
+            "default_color_by": "label",
+            "default_channel": "twi_proxy_norm",
+            "gif": "05_geoplugin_3d_layer_assembly.gif",
+            "png": "05_geoplugin_tile_boundary_stack.png",
+            "secondary_gif": "",
+            "secondary_png": "",
+            "story": (
+                "Modern Earth foundation models like **TESSERA v2.0** condense a whole year of satellite observations "
+                "into `128` frozen numbers for every `10 m x 10 m` square on Earth — like an already-printed planetary "
+                "atlas. Whenever a new satellite launches, the usual assumption in AI is that you must fire up a cluster "
+                "of data-center GPUs and retrain or side-tune the entire billion-parameter neural network.\n\n"
+                "We tested a much simpler engineering question: **what if you never touch a single weight of the frozen "
+                "atlas?** Instead, snap transparent sheets of plain physical measurements — hill slopes and drainage "
+                "(`Copernicus GLO-30`), local surface cooling (`Landsat Thermal`), road corridors (`OpenStreetMap`), "
+                "and long-wave radar (`NISAR` / `ALOS`) — directly beside the `128` frozen numbers on the exact same "
+                "integer `10 m` UTM grid, and fit one tiny convex linear readout."
+            ),
+            "try_now": (
+                "1. In **Control 5 (Active Added-Number Streams)** below, click the `x` to remove streams one by one (e.g., drop `Terrain Morphology` or `OSM Traffic & Roads`) and re-add them.\n"
+                "2. Scroll to **Which Active Added Numbers Helped TESSERA Most?** to see which concrete physical measurements earn the highest readout weight.\n"
+                "3. Switch **Control 2 (Feature Space)** to `Selected Added Plugin Numbers Alone (No Host)` to compare frozen TESSERA alone, plugins alone, and both working together."
+            ),
+            "verified": (
+                "**Verified 120-Site Study (`P6.3` & Cost Ledger):** On the lightweight `28 MB` laptop model (`TESSERA 2B-S`), "
+                "bolting `32` zero-account physical and road numbers (`19.68 MiB` mixed median per tile, zero API keys) "
+                "lifted annual WorldCover mean test-site Macro-F1 from `0.3537` to `0.3798` across **`44` of `48` Indian sites** "
+                "(pooled `0.5216 -> 0.6057`, Holm `p = 0.00006`). The resulting self-contained `.safetensors` readout bundles "
+                "occupy just **`3.7 to 13.1 KB`** and run offline on a smartphone in under `1 millisecond`."
+            ),
+            "quiz_question": "Test Your Intuition: Once a GeoPlugin linear readout is trained beside frozen TESSERA v2.0, how large is the exported self-contained `.safetensors` weight file?",
+            "quiz_options": [
+                "About 4 to 8 gigabytes (needs a cloud GPU)",
+                "About 250 megabytes (needs a workstation)",
+                "3.7 to 13.1 kilobytes (smaller than a single phone photo, runs in < 1 ms offline)",
+            ],
+            "quiz_answer": "3.7 to 13.1 kilobytes (smaller than a single phone photo, runs in < 1 ms offline)",
+            "quiz_explain": (
+                "Spot on! Because the 2-billion-parameter host model stays completely frozen, all you ever store and "
+                "share for a downstream task is a tiny convex readout bundle (3.7-13.1 KB) carrying exact channel "
+                "order, scaling, and optional tile-centring metadata."
+            ),
+        },
+        {
+            "id": "3",
+            "title": "Step 3 of 6 — The Regional Shortcut Trap: How Geography Fools Machine Learning (Site ICC)",
+            "short": "Step 3: The Regional Shortcut Trap (ICC)",
+            "scenario": "thermal_icc",
+            "default_color_by": "channel",
+            "default_channel": "lst_local_anom_mean",
+            "gif": "06_regional_shortcut_icc_trap.gif",
+            "png": "06_regional_shortcut_icc_trap.png",
+            "secondary_gif": "",
+            "secondary_png": "",
+            "story": (
+                "Here is a subtle trap that quietly ruins countless geospatial AI models. Imagine training a classifier "
+                "using raw surface temperature (`lst_k_mean_norm`) across cool Punjab/Assam plains and hot Kutch "
+                "drylands. Rather than learning the real local physics of crops cooling the ground by evaporation, "
+                "the model discovers a lazy geographic shortcut: *'hot pixels live in Kutch, cool pixels live in Punjab.'* "
+                "The moment you test that model in a brand-new district, its memorized climate rule breaks.\n\n"
+                "How do you catch a geographic shortcut **without peeking at a single ground-truth label**? Measure "
+                "**Site Intraclass Correlation (`ICC`)**: the share of a channel's variance sitting *between* different "
+                "tiles versus *inside* each tile. Raw regional temperature sits at `ICC = 0.836` (almost pure geography), "
+                "while `210 m` local evaporative cooling (`lst_local_anom_mean`) sits at `ICC = 0.00012` (pure local physics!). "
+                "**ChannelICCProjector** subtracts each tile's own unlabeled average *only* for channels above the threshold "
+                "(`ICC >= 0.50`), leaving local physics bit-identical."
+            ),
+            "try_now": (
+                "1. Look at the **Site-ICC Audit** bar chart below: orange bars cross the red dashed threshold (`0.50`) and get tile-centred; teal bars stay untouched.\n"
+                "2. Drag **ChannelICCProjector Threshold** from `0.90` down to `0.35`, and switch **Control 4 (Site-ICC Band)** between `Low-ICC Local Physics Only` and `High-ICC Regional Channels Only`.\n"
+                "3. Change **Control 9 (Focus Added Number)** from `lst_local_anom_mean` to `lst_k_mean_norm` and color the scatter plot by **Focus Added Number** to see regional climate gradient vs local cooling!"
+            ),
+            "verified": (
+                "**Verified 120-Site Study (`P3.1`, `P4.3`, & Honest Nuance):** Uncentred coarse weather and altitude layers "
+                "(`ICC >= 0.78`) crashed core WorldCover site-mean F1 from `0.3188` down to `0.1957`, and within-tile "
+                "centring recovered `+0.1122` (`0.1957 -> 0.3079`, `13/16` sites, `P3.1` Holm `p = 0.01016`). Cross-plugin "
+                "local thermal cooling transfer (`P4.3`) won on `13/16` sites (`0.3034 -> 0.3219`, Holm `p = 0.00214`). "
+                "**Honest caveat:** on full-year `2B-S` WorldCover (`48` sites), unprojected plugins already capture `87%` "
+                "of the gain (`+0.0227`), while incremental `ICC` centring (`+0.0034`, `p_raw = 0.114`) stays uncertain — "
+                "centring is a crucial diagnostic guardrail, while the physical channels themselves do the heavy lifting."
+            ),
+            "quiz_question": "Test Your Intuition: Before looking at any ground-truth labels, you measure Site ICC = 0.84 on a thermal channel across 48 Indian tiles. What does that warn you about?",
+            "quiz_options": [
+                "The satellite sensor is broken and returning NaN values",
+                "84% of the channel's variation is between different tiles/regions rather than inside each tile — risking regional memorization",
+                "84% of the pixels inside every tile are water",
+            ],
+            "quiz_answer": "84% of the channel's variation is between different tiles/regions rather than inside each tile — risking regional memorization",
+            "quiz_explain": (
+                "Nail on the head! A high Site ICC means a channel behaves like a regional ZIP code across distant "
+                "districts. Subtracting each tile's unlabeled mean removes that regional offset while preserving "
+                "within-tile physical contrasts."
+            ),
+        },
+        {
+            "id": "4",
+            "title": "Step 4 of 6 — Why 12 Plain Formulas Beat a 752,545-Parameter Neural Network (5 cm Soil Moisture)",
+            "short": "Step 4: 12 Plain Stats Beat 752k Neural Net",
+            "scenario": "uscrn_soil",
+            "default_color_by": "channel",
+            "default_channel": "co_db_n_mean",
+            "gif": "02_village_grid_400x_zoom.gif",
+            "png": "02_field_sharpness_10m_vs_200m.png",
+            "secondary_gif": "03_twelve_numbers_across_seasons.gif",
+            "secondary_png": "03_how_12_numbers_work.png",
+            "story": (
+                "Whenever someone hears 'deep learning versus hand-crafted math', they usually bet on the bigger neural "
+                "network. We actually built and trained a `752,545`-parameter self-supervised neural sidecar on 2026 NISAR "
+                "radar sequences — and put it head-to-head against **12 lines of plain arithmetic** (`NISAR_Stats_12D`: "
+                "averages, seasonal spreads, a vegetation ratio, a slope correction, and 12-to-36-day ground stillness) "
+                "on `12` NOAA USCRN stations with real sensors buried `5 cm` underground (`164` unfrozen overpasses).\n\n"
+                "**The 12 plain numbers won on `11` of `12` stations!** Why? Standard self-supervised contrastive encoders "
+                "rescale every output vector onto a unit sphere (length `= 1`), quietly erasing *absolute decibel brightness*. "
+                "In soil physics, wet ground reflects a much stronger radar pulse than dry dirt because water raises the "
+                "soil's dielectric constant. Preserving real physical units beat `752,545` learned parameters — and when "
+                "paired with terrain and pre-overpass rainfall, split one `200 m` official pixel into **`400` farm-sized `10 m` cells** "
+                "while cutting error below NASA's official `200 m` `L3_SME2` map on identical passes!"
+            ),
+            "try_now": (
+                "1. You are now viewing `164` real 2026 radar overpasses across `12` USCRN stations (`Leave-One-Station-Out` cross-validation).\n"
+                "2. In **Control 5 (Active Added-Number Streams)**, click `x` on **`MERRA-2 GWETTOP (Toggleable)`** right now! Watch the live `LOSO RMSE` table update — proving the gain stays strong even without modeled soil wetness.\n"
+                "3. Try toggling off `NISAR L-Band Backscatter` vs `Causal Meteorology` to observe how radar calibrates static station offsets while pre-overpass rainfall tracks temporal swings."
+            ),
+            "verified": (
+                "**Verified 120-Site Study (`H2.3`, `P2.4`, & `D5`):** `NISAR_Stats_12D` beat the `752,545`-parameter "
+                "unit-norm neural encoder on **`11/12` stations** (`0.1061` vs `0.1319 m^3/m^3` mean station RMSE, "
+                "Holm `p = 0.00391`). Retrospective multi-plugin fusion lowered mean station RMSE from `0.1249` to "
+                "**`0.0893 m^3/m^3`** (`11/12`, Holm `p = 0.00293`; **`0.0941`** without modeled `GWETTOP`; past-only "
+                "meteorology alone scored `0.1012`). On identical quality-checked `bit-0` frames (`n = 70`), `10 m` "
+                "multi-plugin reached **`0.0870`** vs `0.1175 m^3/m^3` for official `200 m` `L3_SME2` at `400x` finer pixel density."
+            ),
+            "quiz_question": "Test Your Intuition: Why did our 752,545-parameter self-supervised radar encoder lose to 12 deterministic physics statistics on real 5 cm soil-moisture probes?",
+            "quiz_options": [
+                "Because 12 numbers use more memory than 752,545 parameters",
+                "Because unit-sphere normalization erased absolute radar backscatter decibels — the physical signal of soil wetness",
+                "Because soil moisture cannot be sensed by L-band radar",
+            ],
+            "quiz_answer": "Because unit-sphere normalization erased absolute radar backscatter decibels — the physical signal of soil wetness",
+            "quiz_explain": (
+                "Exactly! Unit-norm projection keeps direction on a sphere but throws away magnitude. For physical "
+                "measurements like radar decibels or surface temperature, magnitude IS the measurement — so simple "
+                "metric-preserving physics summaries beat a deep contrastive encoder cleanly."
+            ),
+        },
+        {
+            "id": "5",
+            "title": "Step 5 of 6 — Reading 3D Forests & Marking Honest Limits (Where Science Says 'Not Yet')",
+            "short": "Step 5: 3D Canopies & Honest Negatives",
+            "scenario": "canopy_terrain",
+            "default_color_by": "channel",
+            "default_channel": "slope_deg_norm",
+            "gif": "",
+            "png": "04_what_worked_and_what_did_not.png",
+            "secondary_gif": "07_monsoon_embedding_separation.gif",
+            "secondary_png": "07_monsoon_embedding_separation.png",
+            "story": (
+                "An honest scientific map shows both the solid bridges and the cliffs where the road stops. "
+                "First, the solid bridge: across `15` Indian forest landscapes (`5,224` `10 m` cells linked to NASA "
+                "GEDI spaceborne laser footprints), bolting terrain slope/ruggedness and L-band cross-polarized radar "
+                "(`HV` volume bounce off woody branches) beside frozen TESSERA improved within-site canopy-height "
+                "ranking on **every single forest site (`15` of `15`, Holm `p = 0.00031`)**.\n\n"
+                "Now, the equally valuable cliffs we documented across our `36` locked tests:\n"
+                "- **Surface water (`JRC 1984-2024`, 48 sites):** Within-tile centring helped (`0.5808 -> 0.6014`, `31/48`), "
+                "yet missed the 6-test Holm cutoff (`p_holm = 0.0522`).\n"
+                "- **Nonlinear FiLM gating (`Level2HostFiLM`):** Hit the 500-iteration limit without converging on all `6` runs and never beat convex linear weights.\n"
+                "- **Stale crop labels (`B = 2` sites):** Pairing `2021-22` crop surveys with `2026` radar degraded transfer (`0.173 -> 0.146`).\n"
+                "- **Simpler baselines matter:** Feature-only baselines matched fused stacks on core monsoon (`0.236` vs `0.231`) and `GEDI RH100` site `rho` (`0.333` vs `0.327`), while frozen `2B-L` cut canopy RMSE (`8.06 -> 7.53 m`)."
+            ),
+            "try_now": (
+                "1. Drag your mouse directly across the **2D Embedding Cloud** below to box-select a cluster of steep forested points vs flat cropland points.\n"
+                "2. Scroll down to **Physical & Activity Fingerprint of Selected Points** to watch `slope_deg_norm`, `tri_norm`, and `alos_hv_db_norm` jump in real time.\n"
+                "3. Switch **Control 1 (Study Scenario)** to `Surface Water Regimes (JRC)` to inspect the water transfer edge case yourself."
+            ),
+            "verified": (
+                "**Verified 120-Site Study (`P2.3`, `P5.5-P5.6`, `P6.1-P6.6`):** `GEDI RH100` forest canopy height "
+                "lifted mean within-site Spearman `rho` from `0.2153` to `0.3270` across **`15/15` sites** (Holm `p = 0.00031`; "
+                "descriptive pooled `R^2` `0.1268 -> 0.3283`, RMSE `8.58 -> 7.53 m`). Across all `36` locked tests: "
+                "`10/26` multi-sensor Holm wins + `1/4` `H2` win, `0` multi-sensor losses, and `0.0` scalar replay difference."
+            ),
+            "quiz_question": "Test Your Intuition: When we tested a more complex two-stage nonlinear FiLM gating adapter (`Level2HostFiLM`) against a simple convex linear readout on frozen TESSERA + GeoPlugins, what happened?",
+            "quiz_options": [
+                "FiLM doubled accuracy across all 36 tests",
+                "FiLM failed to converge within 500 iterations on all 6 runs and did not beat the tiny convex linear readout",
+                "FiLM required zero training labels",
+            ],
+            "quiz_answer": "FiLM failed to converge within 500 iterations on all 6 runs and did not beat the tiny convex linear readout",
+            "quiz_explain": (
+                "Right! Publishing honest negatives prevents the next lab from wasting compute chasing complexity "
+                "that loses to a fast, 100%-convergent convex linear readout."
+            ),
+        },
+        {
+            "id": "6",
+            "title": "Step 6 of 6 — Run Your Own Experiment, Edit the Python Live & Share the Visual Kit",
+            "short": "Step 6: Edit Python Live & Press/Social Kit",
+            "scenario": "uscrn_no_gwettop",
+            "default_color_by": "channel",
+            "default_channel": "log1p_rain_prev_72h",
+            "gif": "03_twelve_numbers_across_seasons.gif",
+            "png": "03_how_12_numbers_work.png",
+            "secondary_gif": "05_geoplugin_3d_layer_assembly.gif",
+            "secondary_png": "05_geoplugin_tile_boundary_stack.png",
+            "story": (
+                "You never truly own an idea until you take it apart and tweak the knobs yourself. Right now, the lab "
+                "below is loaded on our strict **`D5` No-GWETTOP soil-moisture ablation**: zero modeled soil wetness, "
+                "only real 2026 NISAR L-band statistics, terrain drainage, pre-overpass rainfall/VPD (`< floor(t_utc)`), "
+                "and Landsat thermal.\n\n"
+                "**Your turn to drive:**\n"
+                "- Press **`Ctrl+.` / `⌘+.`** (or click **Show & Edit Python Code** at the top of the tab) to open every Python cell right inside your browser.\n"
+                "- Try changing `Ridge(alpha=10.0)` to `alpha=1.0`, switching `PCA` to `t-SNE`, slicing points by top-25% rainfall (`Control 10`), or uploading your own `.csv`/`.json` export from Tab 2 (`Control 4` row).\n"
+                "- Scroll to the **Visual & Animation Kit** at the bottom of this notebook to download every looping GIF and 300-DPI diagram for classrooms, news articles, and social media posts."
+            ),
+            "try_now": (
+                "1. Drag **Control 10 (Focus Channel Percentile Slice)** to `[60, 100]` on `log1p_rain_prev_72h` to isolate the wettest post-rain overpasses.\n"
+                "2. Switch **Control 3 (2D Projection Method)** to `t-SNE (Nonlinear Local Clusters)` to see local neighborhoods reorganize.\n"
+                "3. Reveal the Python code (`Ctrl+.` / `⌘+.`) and edit any cell — because autorun is enabled, your browser WebAssembly CPU re-runs affected cells automatically!"
+            ),
+            "verified": (
+                "**Verified `D5` No-GWETTOP Check & Open Reproducibility:** Dropping modeled `MERRA-2 GWETTOP` kept "
+                "USCRN `5 cm` mean station RMSE at **`0.0941 m^3/m^3`** (vs `0.1249` frozen TESSERA baseline; pooled `0.1029`). "
+                "All code, `.geoplugin.json` specs, 48-site Zenodo archive (`10.5281/zenodo.25704963`), and EarthArXiv "
+                "preprint (`10.31223/X5FV7Q`) are open under `AGPL-3.0-or-later` / `CC BY 4.0`."
+            ),
+            "quiz_question": "Test Your Intuition: Why does the D5 sensitivity ablation restrict meteorology strictly to timestamps before the satellite overpass (< floor(t_utc)) and test removing modeled GWETTOP?",
+            "quiz_options": [
+                "To prevent future-time lookahead leakage and verify that gains do not depend on a hidden reanalysis soil-moisture product",
+                "Because rainfall after an overpass makes satellites move faster",
+                "To make the download files larger",
+            ],
+            "quiz_answer": "To prevent future-time lookahead leakage and verify that gains do not depend on a hidden reanalysis soil-moisture product",
+            "quiz_explain": (
+                "Exactly right! Causal timestamp alignment and ablating modeled proxies (like GWETTOP) are how "
+                "you prove an operational physical pipeline works honestly without hidden shortcuts."
+            ),
+        },
+    ]
+
+    SCENARIO_TO_DEFAULT_LESSON: dict[str, str] = {
+        "monsoon_0s2": "1",
+        "worldcover_2bs": "2",
+        "thermal_icc": "3",
+        "uscrn_soil": "4",
+        "canopy_terrain": "5",
+        "jrc_water": "5",
+        "uscrn_no_gwettop": "6",
+    }
+
     def channel_stream(name: str) -> str:
         return CHANNEL_DESCRIPTIONS.get(name, ("Custom Stream", "Uploaded numeric feature"))[0]
 
@@ -276,7 +626,10 @@ def _(np):
 
     return (
         CHANNEL_DESCRIPTIONS,
+        MEDIA_ASSETS,
         SCENARIO_SPECS,
+        SCENARIO_TO_DEFAULT_LESSON,
+        TUTORIAL_LESSONS,
         channel_desc,
         channel_stream,
         compute_channel_icc_and_project,
@@ -422,14 +775,14 @@ def _(GroupKFold, LogisticRegression, Ridge, StandardScaler, f1_score, np, r2_sc
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def _(SCENARIO_TO_DEFAULT_LESSON, TUTORIAL_LESSONS, mo):
     def get_initial_query_params() -> dict[str, str]:
         if mo.app_meta().mode == "script":
             return {}
         try:
             qp = mo.query_params()
             out: dict[str, str] = {}
-            for k in ("scenario", "mode", "icc_filter", "color_by", "channel"):
+            for k in ("lesson", "scenario", "mode", "icc_filter", "color_by", "channel"):
                 v = qp.get(k)
                 if isinstance(v, list) and v:
                     out[k] = str(v[0])
@@ -439,21 +792,154 @@ def _(mo):
         except Exception:
             return {}
 
+    def resolve_media_url(filename: str) -> str:
+        """Resolve static media URL cleanly across GitHub Pages WASM, localhost, and local marimo edit."""
+        if not filename:
+            return ""
+        loc = mo.notebook_location()
+        if loc is not None:
+            loc_s = str(loc)
+            if loc_s.startswith("http://") or loc_s.startswith("https://"):
+                return f"{loc_s.rstrip('/')}/public/media/{filename}"
+        return f"public/media/{filename}"
+
     initial_qp = get_initial_query_params()
+    valid_lesson_ids = {item["id"] for item in TUTORIAL_LESSONS}
+    qp_lesson = initial_qp.get("lesson", "")
+    if qp_lesson in valid_lesson_ids:
+        init_lesson_id = qp_lesson
+    else:
+        init_lesson_id = SCENARIO_TO_DEFAULT_LESSON.get(
+            initial_qp.get("scenario", "monsoon_0s2"),
+            "1",
+        )
 
-    mo.md(
-        """
-        # GeoPlugin & TESSERA High-Dimensional Embedding Lab (Browser Pyodide WASM)
+    lesson_options = {item["title"]: item["id"] for item in TUTORIAL_LESSONS}
+    lesson_id_to_title = {item["id"]: item["title"] for item in TUTORIAL_LESSONS}
 
-        **Code is hidden by default** so you can explore interactively first. At any time, click the **App / Code toggle** in the bottom-right corner (or press **`Ctrl+.` / `⌘+.`**) to show all Python cells, edit any formula, filter, or model, and re-run it directly on your own browser's WebAssembly CPU.
+    lesson_picker = mo.ui.dropdown(
+        options=lesson_options,
+        value=lesson_id_to_title[init_lesson_id],
+        label="Interactive Step-by-Step Tutorial — Choose a Lesson",
+        full_width=True,
+    )
+    show_tutorial_toggle = mo.ui.switch(
+        value=True,
+        label="Show Guided Tutorial & Visuals",
+    )
 
-        **How to build intuition for the numbers we added to frozen `TESSERA v2.0`:**
-        1. **Pick a study scenario** (Monsoon Cloud Blackout `0-S2`, Full-Year `2B-S`, Thermal `ICC` Audit, Forest Terrain & Canopy, `JRC` Surface Water, or `USCRN` `5 cm` Soil Moisture with/without `GWETTOP`).
-        2. **Filter the added numbers live** — switch individual sensor streams ON/OFF, isolate low-`ICC` direct physics vs high-`ICC` within-tile centred channels, or color and slice the 2D embedding cloud by any single physical/activity channel's value range.
-        3. **Brush-select any cluster** on the scatter plot to compare its exact `TESSERA` embedding values and physical/activity fingerprint against the rest of the cohort while spatially grouped `GroupKFold` validation updates live.
+    intro_header = mo.vstack(
+        [
+            mo.md(
+                """
+                # GeoPlugin & NISAR-TESSERA: Interactive Step-by-Step Tutorial & Live Embedding Lab
+
+                **Everything runs automatically on your own browser's WebAssembly CPU** — zero server uploads, zero GPU needed. Follow the **6-step interactive tutorial** below to build real physical intuition from first principles, test your understanding with live experiments on our verified 120-site data, or press **`Ctrl+.` / `⌘+.`** anytime to reveal and edit every Python cell live.
+                """
+            ),
+            mo.hstack([lesson_picker, show_tutorial_toggle], widths=[3.4, 1.0], align="end", gap=1.0),
+        ],
+        gap=0.5,
+    )
+    intro_header
+    return (
+        get_initial_query_params,
+        init_lesson_id,
+        initial_qp,
+        intro_header,
+        lesson_picker,
+        resolve_media_url,
+        show_tutorial_toggle,
+    )
+
+
+@app.cell(hide_code=True)
+def _(TUTORIAL_LESSONS, lesson_picker, mo, resolve_media_url, show_tutorial_toggle):
+    active_lesson = next(
+        (item for item in TUTORIAL_LESSONS if item["id"] == lesson_picker.value),
+        TUTORIAL_LESSONS[0],
+    )
+
+    quiz_radio = mo.ui.radio(
+        options=active_lesson["quiz_options"],
+        label=active_lesson["quiz_question"],
+    )
+
+    primary_media_file = active_lesson["gif"] or active_lesson["png"]
+    primary_media_src = resolve_media_url(primary_media_file)
+    png_src = resolve_media_url(active_lesson["png"])
+    gif_src = resolve_media_url(active_lesson["gif"]) if active_lesson["gif"] else ""
+
+    dl_links: list[str] = []
+    if gif_src:
+        dl_links.append(f'<a href="{gif_src}" download="{active_lesson["gif"]}" target="_blank" rel="noopener">Download Animated GIF</a>')
+    if png_src:
+        dl_links.append(f'<a href="{png_src}" download="{active_lesson["png"]}" target="_blank" rel="noopener">Download 300-DPI PNG</a>')
+    if active_lesson.get("secondary_gif"):
+        sec_gif_src = resolve_media_url(active_lesson["secondary_gif"])
+        dl_links.append(f'<a href="{sec_gif_src}" download="{active_lesson["secondary_gif"]}" target="_blank" rel="noopener">Bonus Animation GIF</a>')
+
+    visual_card = mo.Html(
+        f"""
+        <div style="border:1px solid #d5dde6; border-radius:10px; background:#ffffff; padding:12px; margin-top:4px;">
+          <img src="{primary_media_src}" alt="{active_lesson['short']}" style="width:100%; height:auto; border-radius:6px; border:1px solid #e2e8f0; display:block;" />
+          <div style="margin-top:8px; font-size:12.5px; color:#475569; display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+            <strong style="color:#0f766e;">Shareable Visual (AGPL-3.0):</strong>
+            {" · ".join(dl_links)}
+          </div>
+        </div>
         """
     )
-    return get_initial_query_params, initial_qp
+
+    lesson_left = mo.vstack(
+        [
+            mo.md(f"## {active_lesson['title']}\n\n{active_lesson['story']}"),
+            mo.callout(
+                mo.md(f"**Try It Right Now in the Live Lab Below**\n\n{active_lesson['try_now']}"),
+                kind="info",
+            ),
+            mo.callout(
+                mo.md(active_lesson["verified"]),
+                kind="success",
+            ),
+        ],
+        gap=0.6,
+    )
+
+    tutorial_section = (
+        mo.vstack(
+            [
+                mo.hstack([lesson_left, visual_card], widths=[1.15, 1.0], gap=1.2, wrap=True),
+                quiz_radio,
+            ],
+            gap=0.75,
+        )
+        if show_tutorial_toggle.value
+        else mo.md("*Interactive Step-by-Step Tutorial hidden — toggle **Show Guided Tutorial & Visuals** above to reopen anytime.*")
+    )
+    tutorial_section
+    return active_lesson, quiz_radio, tutorial_section
+
+
+@app.cell(hide_code=True)
+def _(active_lesson, mo, quiz_radio, show_tutorial_toggle):
+    if not show_tutorial_toggle.value or quiz_radio.value is None:
+        quiz_feedback = mo.md("")
+    elif quiz_radio.value == active_lesson["quiz_answer"]:
+        quiz_feedback = mo.callout(
+            mo.md(f"**Correct!** {active_lesson['quiz_explain']}"),
+            kind="success",
+        )
+    else:
+        quiz_feedback = mo.callout(
+            mo.md(
+                f"**Not quite — good guess!** Re-check the physical mechanism above, or try the live controls below. "
+                f"*(Hint: {active_lesson['quiz_explain']})*"
+            ),
+            kind="warn",
+        )
+    quiz_feedback
+    return (quiz_feedback,)
 
 
 @app.cell(hide_code=True)
@@ -492,11 +978,12 @@ def _(Path, json, mo, urlopen):
 
 
 @app.cell(hide_code=True)
-def _(SCENARIO_SPECS, initial_qp, mo):
+def _(SCENARIO_SPECS, active_lesson, init_lesson_id, initial_qp, mo):
     scenario_options = {spec["label"]: key for key, spec in SCENARIO_SPECS.items()}
-    init_scen_key = initial_qp.get("scenario", "monsoon_0s2")
-    if init_scen_key not in SCENARIO_SPECS:
-        init_scen_key = "monsoon_0s2"
+    if active_lesson["id"] == init_lesson_id and initial_qp.get("scenario") in SCENARIO_SPECS:
+        init_scen_key = initial_qp["scenario"]
+    else:
+        init_scen_key = active_lesson["scenario"]
     init_scen_label = SCENARIO_SPECS[init_scen_key]["label"]
 
     mode_options = {
@@ -525,22 +1012,26 @@ def _(SCENARIO_SPECS, initial_qp, mo):
     scenario_picker = mo.ui.dropdown(
         options=scenario_options,
         value=init_scen_label,
-        label="1. Study Scenario Preset",
+        label="1. Study Scenario (Synced with Lesson)",
+        full_width=True,
     )
     feature_mode = mo.ui.dropdown(
         options=mode_options,
         value=init_mode_label,
         label="2. Feature Space to Embed",
+        full_width=True,
     )
     reducer_picker = mo.ui.dropdown(
         options=["PCA (Linear, Instant)", "t-SNE (Nonlinear Local Clusters)"],
         value="PCA (Linear, Instant)",
         label="3. 2D Projection Method",
+        full_width=True,
     )
     icc_band_picker = mo.ui.dropdown(
         options=icc_filter_options,
         value=init_icc_filter_label,
-        label="4. Filter Added Numbers by Site-ICC Band",
+        label="4. Site-ICC Band Filter",
+        full_width=True,
     )
     tau_slider = mo.ui.slider(
         start=0.0,
@@ -548,6 +1039,7 @@ def _(SCENARIO_SPECS, initial_qp, mo):
         step=0.05,
         value=1.0,
         label="Dual-Block Plugin Gain (tau)",
+        full_width=True,
     )
     icc_slider = mo.ui.slider(
         start=0.35,
@@ -555,16 +1047,19 @@ def _(SCENARIO_SPECS, initial_qp, mo):
         step=0.05,
         value=0.50,
         label="ChannelICCProjector Threshold",
+        full_width=True,
     )
     custom_upload = mo.ui.file(
         filetypes=[".json", ".csv"],
-        label="Optional: Upload Your Own Explorer Export (.json or .csv)",
+        label="Optional Upload (.json / .csv)",
     )
 
     controls_panel = mo.vstack(
         [
-            mo.hstack([scenario_picker, feature_mode, reducer_picker], widths="equal", gap=1.0),
-            mo.hstack([icc_band_picker, tau_slider, icc_slider, custom_upload], widths="equal", gap=1.0),
+            mo.md("---\n### Interactive Embedding & Physics Lab Controls"),
+            mo.hstack([scenario_picker, feature_mode], widths="equal", gap=1.2, wrap=True),
+            mo.hstack([reducer_picker, icc_band_picker], widths="equal", gap=1.2, wrap=True),
+            mo.hstack([tau_slider, icc_slider, custom_upload], widths=[1.0, 1.0, 1.0], gap=1.2, wrap=True),
         ],
         gap=0.75,
     )
@@ -714,11 +1209,13 @@ def _(
 
 @app.cell(hide_code=True)
 def _(
+    active_lesson,
     available_classes,
     available_regions,
     available_streams,
     ch_names_all,
     default_streams,
+    init_lesson_id,
     initial_qp,
     mo,
     scen_spec,
@@ -726,17 +1223,20 @@ def _(
     stream_filter = mo.ui.multiselect(
         options=available_streams,
         value=default_streams,
-        label="5. Active Added-Number Streams (Toggle ON/OFF live)",
+        label="5. Active Added-Number Streams",
+        full_width=True,
     )
     region_filter = mo.ui.multiselect(
         options=available_regions,
         value=available_regions,
-        label="6. Filter Landscapes / Stations",
+        label="6. Landscapes / Stations",
+        full_width=True,
     )
     class_filter = mo.ui.multiselect(
         options=available_classes,
         value=available_classes,
-        label="7. Filter Land-Cover / Moisture Classes",
+        label="7. Land-Cover / Moisture Classes",
+        full_width=True,
     )
 
     color_options = {
@@ -745,38 +1245,46 @@ def _(
         "Landscape / USCRN Station": "region",
     }
     color_key_to_label = {v: k for k, v in color_options.items()}
+    if active_lesson["id"] == init_lesson_id and initial_qp.get("color_by") in color_key_to_label:
+        init_color_key = initial_qp["color_by"]
+    else:
+        init_color_key = active_lesson.get("default_color_by", "label")
     init_color_label = color_key_to_label.get(
-        initial_qp.get("color_by", "label"),
+        init_color_key,
         "Ground-Truth Class / Moisture Regime",
     )
     color_by_picker = mo.ui.dropdown(
         options=color_options,
         value=init_color_label,
-        label="8. Color 2D Embedding Map By",
+        label="8. Color 2D Map By",
+        full_width=True,
     )
 
-    qp_ch = initial_qp.get("channel", "")
+    qp_ch = initial_qp.get("channel", "") if active_lesson["id"] == init_lesson_id else ""
     init_focus_ch = qp_ch if qp_ch in ch_names_all else (
         scen_spec["default_channel"] if scen_spec["default_channel"] in ch_names_all else ch_names_all[0]
     )
     focus_channel_picker = mo.ui.dropdown(
         options=ch_names_all,
         value=init_focus_ch,
-        label="9. Focus Added Number (Inspect, Color & Slice)",
+        label="9. Focus Added Number",
+        full_width=True,
     )
     pct_range_slider = mo.ui.range_slider(
         start=0,
         stop=100,
         step=5,
         value=[0, 100],
-        label="10. Slice Embedding Points by Focus Channel Percentile (%)",
+        label="10. Focus Value Percentile Slice (%)",
+        full_width=True,
     )
 
     filter_panel = mo.vstack(
         [
             mo.md(f"> **Active Scenario:** {scen_spec['summary']}"),
-            mo.hstack([stream_filter, region_filter, class_filter], widths="equal", gap=1.0),
-            mo.hstack([color_by_picker, focus_channel_picker, pct_range_slider], widths="equal", gap=1.0),
+            mo.hstack([stream_filter, region_filter], widths="equal", gap=1.2, wrap=True),
+            mo.hstack([class_filter, color_by_picker], widths="equal", gap=1.2, wrap=True),
+            mo.hstack([focus_channel_picker, pct_range_slider], widths="equal", gap=1.2, wrap=True),
         ],
         gap=0.75,
     )
@@ -1041,14 +1549,23 @@ def _(alt, color_by_picker, embed_df, feature_mode, focus_ch, mo):
             "focus_value:Q",
             title=f"{focus_ch} (added number)",
             scale=alt.Scale(scheme="viridis"),
+            legend=alt.Legend(orient="bottom", gradientLength=280),
         )
-        title_str = f"2D Embedding Cloud ({feature_mode.value}) Colored by Added Number `{focus_ch}` — Drag Mouse to Select Cluster"
+        title_str = f"2D Embedding Cloud ({feature_mode.value}) Colored by `{focus_ch}` — Drag to Select Cluster"
     elif cmode == "region":
-        color_enc = alt.Color("region:N", title="Landscape / Station")
-        title_str = f"2D Embedding Cloud ({feature_mode.value}) Colored by Site / Region — Drag Mouse to Select Cluster"
+        color_enc = alt.Color(
+            "region:N",
+            title="Landscape / Station",
+            legend=alt.Legend(orient="bottom", columns=3, labelLimit=240),
+        )
+        title_str = f"2D Embedding Cloud ({feature_mode.value}) Colored by Site / Region — Drag to Select Cluster"
     else:
-        color_enc = alt.Color("label:N", title="Ground-Truth Class / Moisture")
-        title_str = f"2D Embedding Cloud ({feature_mode.value}) — Drag Mouse to Select Cluster"
+        color_enc = alt.Color(
+            "label:N",
+            title="Ground-Truth Class / Moisture",
+            legend=alt.Legend(orient="bottom", columns=4, labelLimit=180),
+        )
+        title_str = f"2D Embedding Cloud ({feature_mode.value}) — Drag to Select Cluster"
 
     scatter = (
         alt.Chart(embed_df)
@@ -1059,7 +1576,7 @@ def _(alt, color_by_picker, embed_df, feature_mode, focus_ch, mo):
             color=color_enc,
             tooltip=["pixel_id:N", "region:N", "label:N", "focus_channel:N", "focus_value:Q", "tessera_l2_norm:Q", "dim_1:Q", "dim_2:Q"],
         )
-        .properties(width=700, height=450, title=title_str)
+        .properties(width=680, height=420, title=title_str)
     )
     embed_chart = mo.ui.altair_chart(scatter)
     embed_chart
@@ -1095,7 +1612,7 @@ def _(alt, ch_names, channel_desc, channel_stream, flagged_idxs, icc_slider, icc
             ),
             tooltip=["stream:N", "channel:N", "meaning:N", "site_icc:Q", "status:N", "probe_weight:Q"],
         )
-        .properties(width=460, height=max(240, len(ch_names) * 16), title=f"Site-ICC Audit of Active Channels (Threshold = {icc_slider.value:.2f})")
+        .properties(width=410, height=max(240, len(ch_names) * 16), title=f"Site-ICC Audit of Active Channels (Threshold = {icc_slider.value:.2f})")
     )
     rule = alt.Chart(pd.DataFrame({"thr": [icc_slider.value]})).mark_rule(color="#b91c1c", strokeDash=[5, 4], strokeWidth=2).encode(x="thr:Q")
 
@@ -1107,7 +1624,7 @@ def _(alt, ch_names, channel_desc, channel_stream, flagged_idxs, icc_slider, icc
             y=alt.Y("channel:N", sort="-x", title="Most Influential Active Added Numbers"),
             tooltip=["stream:N", "channel:N", "probe_weight:Q", "site_icc:Q", "meaning:N"],
         )
-        .properties(width=460, height=280, title="Which Active Added Numbers Helped TESSERA Most?")
+        .properties(width=410, height=280, title="Which Active Added Numbers Helped TESSERA Most?")
     )
 
     channel_catalog_table = mo.ui.table(icc_df.sort_values("probe_weight", ascending=False), selection=None)
@@ -1164,7 +1681,63 @@ def _(ch_names, embed_chart, embed_df, focus_ch, mo, np, plt):
 
 
 @app.cell(hide_code=True)
-def _(compute_channel_icc_and_project, evaluate_dual_block_probe, filter_channel_indices, np):
+def _(MEDIA_ASSETS, mo, resolve_media_url):
+    card_blocks: list[str] = []
+    for asset in MEDIA_ASSETS:
+        preview_file = asset["gif"] or asset["png"]
+        preview_url = resolve_media_url(preview_file)
+        png_url = resolve_media_url(asset["png"])
+        gif_link = (
+            f'<a href="{resolve_media_url(asset["gif"])}" download="{asset["gif"]}" target="_blank" rel="noopener" style="color:#0f766e; font-weight:600;">Download GIF</a> · '
+            if asset["gif"]
+            else ""
+        )
+        card_blocks.append(
+            f"""
+            <div style="border:1px solid #d5dde6; border-radius:10px; background:#ffffff; overflow:hidden; display:flex; flex-direction:column;">
+              <img src="{preview_url}" alt="{asset['title']}" loading="lazy" style="width:100%; height:auto; border-bottom:1px solid #e2e8f0; display:block;" />
+              <div style="padding:10px 12px; font-size:12.5px; line-height:1.45;">
+                <div style="font-weight:700; color:#14181f; margin-bottom:4px;">{asset['title']}</div>
+                <div style="color:#475569; margin-bottom:8px;">{asset['caption']}</div>
+                <div>{gif_link}<a href="{png_url}" download="{asset['png']}" target="_blank" rel="noopener" style="color:#1d4ed8; font-weight:600;">Download 300-DPI PNG</a></div>
+              </div>
+            </div>
+            """
+        )
+
+    gallery_html = mo.Html(
+        f"""
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:14px; margin-top:8px;">
+          {''.join(card_blocks)}
+        </div>
+        """
+    )
+
+    media_kit_section = mo.accordion(
+        {
+            "Visual & Animation Kit for Social Media, News Articles & Classrooms (6 Looping GIFs + 7 Print-Ready 300-DPI PNGs, AGPL-3.0)": mo.vstack(
+                [
+                    mo.md(
+                        "Every visual and animation below is generated directly from our verified 120-site, 36-primary-test data (`AGPL-3.0-or-later`). Right-click or click the download links for LinkedIn, X, Instagram, journalism features, and lectures."
+                    ),
+                    gallery_html,
+                ]
+            )
+        }
+    )
+    media_kit_section
+    return (media_kit_section,)
+
+
+@app.cell(hide_code=True)
+def _(
+    SCENARIO_SPECS,
+    TUTORIAL_LESSONS,
+    compute_channel_icc_and_project,
+    evaluate_dual_block_probe,
+    filter_channel_indices,
+    np,
+):
     def test_channel_icc_projector_and_dual_block_probe():
         rng = np.random.default_rng(7)
         n_per = 25
@@ -1190,6 +1763,11 @@ def _(compute_channel_icc_and_project, evaluate_dual_block_probe, filter_channel
         res = evaluate_dual_block_probe(z, proj, y, sites, task="classification", tau=1.0)
         assert res["fused_score"] > res["base_score"]
         assert res["n_sites"] == 4
+
+        assert len(TUTORIAL_LESSONS) == 6
+        for lesson in TUTORIAL_LESSONS:
+            assert lesson["scenario"] in SCENARIO_SPECS
+            assert lesson["quiz_answer"] in lesson["quiz_options"]
 
     return (test_channel_icc_projector_and_dual_block_probe,)
 

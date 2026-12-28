@@ -66,6 +66,7 @@ import {
   serializeExplorerHash,
   type ExplorerRouteState,
   type LensId,
+  type MarimoLessonId,
   type MarimoScenarioId,
   type TabId,
 } from './workbench/deepLinks';
@@ -180,6 +181,9 @@ const DEFAULT_API_BASE = 'https://geoplugin-explorer-api.mission-azaadi.workers.
 const CANONICAL_URL = 'https://amitportal.github.io/geoplugin-explorer';
 const PREPRINT_DOI = '10.31223/X5FV7Q';
 const PREPRINT_URL = `https://doi.org/${PREPRINT_DOI}`;
+const SDK_REPO_URL = 'https://github.com/amitportal/nisar-tessera-sdk';
+const ZENODO_DOI = '10.5281/zenodo.25704963';
+const ZENODO_URL = `https://doi.org/${ZENODO_DOI}`;
 const CLASS_COLORS = ['#0f766e', '#1d4ed8', '#d97706', '#65a30d', '#9333ea', '#be123c', '#0284c7', '#475569'];
 
 const STREAM_CHANNEL_RANGES: Record<'all' | 'thermal' | 'terrain' | 'traffic' | 'alos', [number, number]> = {
@@ -218,14 +222,29 @@ const CHANNEL_SHORT_HELP: Record<string, string> = {
   alos_local_anom_210m: '210 m local L-band backscatter contrast',
 };
 
-const MARIMO_SCENARIO_LABELS: { id: MarimoScenarioId; short: string; defaultChannel: string }[] = [
-  { id: 'monsoon_0s2', short: 'Monsoon Blackout (0-S2)', defaultChannel: 'alos_rvi_l' },
-  { id: 'worldcover_2bs', short: 'Full-Year 2B-S (32D)', defaultChannel: 'twi_proxy_norm' },
-  { id: 'thermal_icc', short: 'Thermal ICC Audit (10D)', defaultChannel: 'lst_local_anom_mean' },
-  { id: 'canopy_terrain', short: 'Forest Terrain & L-Band', defaultChannel: 'slope_deg_norm' },
-  { id: 'jrc_water', short: 'JRC Surface Water (1984-2024)', defaultChannel: 'alos_hh_db_norm' },
-  { id: 'uscrn_soil', short: 'USCRN 5 cm Soil Moisture', defaultChannel: 'co_db_n_mean' },
-  { id: 'uscrn_no_gwettop', short: 'USCRN Without GWETTOP', defaultChannel: 'log1p_rain_prev_72h' },
+const MARIMO_TUTORIAL_LESSONS: {
+  id: MarimoLessonId;
+  short: string;
+  scenario: MarimoScenarioId;
+  channel: string;
+  colorBy: 'label' | 'channel';
+}[] = [
+  { id: '1', short: 'Step 1: Three Eyes & Monsoon', scenario: 'monsoon_0s2', channel: 'alos_rvi_l', colorBy: 'channel' },
+  { id: '2', short: 'Step 2: Frozen Atlas + Plugins', scenario: 'worldcover_2bs', channel: 'twi_proxy_norm', colorBy: 'label' },
+  { id: '3', short: 'Step 3: Regional Shortcut (ICC)', scenario: 'thermal_icc', channel: 'lst_local_anom_mean', colorBy: 'channel' },
+  { id: '4', short: 'Step 4: 12 Stats Beat 752k Net', scenario: 'uscrn_soil', channel: 'co_db_n_mean', colorBy: 'channel' },
+  { id: '5', short: 'Step 5: 3D Forests & Limits', scenario: 'canopy_terrain', channel: 'slope_deg_norm', colorBy: 'channel' },
+  { id: '6', short: 'Step 6: Edit Python & Media Kit', scenario: 'uscrn_no_gwettop', channel: 'log1p_rain_prev_72h', colorBy: 'channel' },
+];
+
+const MARIMO_SCENARIO_LABELS: { id: MarimoScenarioId; short: string; defaultChannel: string; lesson: MarimoLessonId }[] = [
+  { id: 'monsoon_0s2', short: 'Monsoon Blackout (0-S2)', defaultChannel: 'alos_rvi_l', lesson: '1' },
+  { id: 'worldcover_2bs', short: 'Full-Year 2B-S (32D)', defaultChannel: 'twi_proxy_norm', lesson: '2' },
+  { id: 'thermal_icc', short: 'Thermal ICC Audit (10D)', defaultChannel: 'lst_local_anom_mean', lesson: '3' },
+  { id: 'canopy_terrain', short: 'Forest Terrain & L-Band', defaultChannel: 'slope_deg_norm', lesson: '5' },
+  { id: 'jrc_water', short: 'JRC Surface Water (1984-2024)', defaultChannel: 'alos_hh_db_norm', lesson: '5' },
+  { id: 'uscrn_soil', short: 'USCRN 5 cm Soil Moisture', defaultChannel: 'co_db_n_mean', lesson: '4' },
+  { id: 'uscrn_no_gwettop', short: 'USCRN Without GWETTOP', defaultChannel: 'log1p_rain_prev_72h', lesson: '6' },
 ];
 
 let verifiedSample: VerifiedSampleBundle | null = null;
@@ -376,7 +395,7 @@ function renderAppShell(): void {
   app.innerHTML = `
     <header class="site-header">
       <div class="header-inner">
-        <div class="eyebrow">Open Scientific Companion Explorer · EarthArXiv DOI: <a href="${PREPRINT_URL}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline;">${PREPRINT_DOI}</a> · 120 Sites · 36 Locked Primary Tests · AGPL-3.0-or-later</div>
+        <div class="eyebrow">Open Scientific Companion Explorer · EarthArXiv DOI: <a href="${PREPRINT_URL}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline;">${PREPRINT_DOI}</a> · Zenodo 48-Site Archive: <a href="${ZENODO_URL}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline;">${ZENODO_DOI}</a> · 120 Sites · AGPL-3.0-or-later</div>
         <div class="header-top">
           <div>
             <h1>GeoPlugin &amp; NISAR-TESSERA Explorer</h1>
@@ -386,8 +405,11 @@ function renderAppShell(): void {
             </p>
           </div>
           <div class="header-actions">
+            <a href="#tutorial" id="btn-header-tutorial" class="btn btn-primary" style="padding:7px 13px; font-size:12.5px; text-decoration:none;" title="Open the 6-Step Interactive Tutorial & Auto-Running Marimo Lab">Interactive Step-by-Step Tutorial</a>
             <a href="${PREPRINT_URL}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:7px 13px; font-size:12.5px; text-decoration:none;" title="Open the EarthArXiv Preprint (DOI: ${PREPRINT_DOI})">Read Preprint (${PREPRINT_DOI})</a>
-            <button id="btn-copy-current-link" class="btn btn-primary" style="padding:7px 13px; font-size:12.5px;" title="Copy a direct shareable URL for the current tab, lens, and active filters">Copy Direct Link to View</button>
+            <a href="${SDK_REPO_URL}" target="_blank" rel="noopener" class="btn" style="padding:7px 13px; font-size:12.5px; text-decoration:none;" title="Open standalone NISAR-TESSERA Python SDK & reproducible figures on GitHub">NISAR SDK (GitHub)</a>
+            <a href="${ZENODO_URL}" target="_blank" rel="noopener" class="btn" style="padding:7px 13px; font-size:12.5px; text-decoration:none;" title="Open the 48-site Zenodo offline-replay archive (${ZENODO_DOI})">48-Site Data (Zenodo)</a>
+            <button id="btn-copy-current-link" class="btn" style="padding:7px 13px; font-size:12.5px;" title="Copy a direct shareable URL for the current tab, lens, and active filters">Copy Direct Link to View</button>
             <div class="privacy-badge" title="All raster math, bounds checks, ICC projection, weight compilation, and Marimo Python run directly on your device">
               <span class="privacy-dot"></span>
               100% Client-Side Browser &amp; WASM Compute
@@ -407,7 +429,7 @@ function renderAppShell(): void {
         <nav class="tab-nav" role="tablist" aria-label="Explorer Sections">
           <button class="tab-btn active" data-tab="physics" role="tab" aria-selected="true">1. 3D Stack &amp; Physics</button>
           <button class="tab-btn" data-tab="workbench" role="tab" aria-selected="false">2. Region Explorer &amp; WASM Workbench</button>
-          <button class="tab-btn" data-tab="marimo" role="tab" aria-selected="false">3. Marimo Embedding Lab (WASM)</button>
+          <button class="tab-btn" data-tab="marimo" role="tab" aria-selected="false">3. Interactive Tutorial &amp; Marimo Lab</button>
           <button class="tab-btn" data-tab="letter" role="tab" aria-selected="false">4. Open Letter to NASA &amp; ISRO</button>
           <button class="tab-btn" data-tab="study" role="tab" aria-selected="false">5. 120-Site Study, Planner &amp; Media</button>
         </nav>
@@ -773,7 +795,7 @@ function renderAppShell(): void {
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
               <h3 style="margin-bottom:3px;">Community Contributed Regions Catalog</h3>
-              <p class="lead" style="margin-bottom:0;">Processed <code>.geoplugin.json</code> tiles and metrics shared by users via platform test-case runs and opt-in community uploads (synced to D1 &amp; GitHub).</p>
+              <p class="lead" style="margin-bottom:0;">Full exported GeoTIFF (<code>.tif</code>), <code>.safetensors</code>, CSV, and GeoJSON files stay on your device. Shared <code>&lt; 1.5 MB</code> <code>.geoplugin.json</code> summary manifests and audit metrics are saved in Cloudflare D1 (with optional GitHub sync), while verified multi-site benchmark shards are archived as periodic curated releases on <a href="${ZENODO_URL}" target="_blank" rel="noopener">Zenodo (${ZENODO_DOI})</a>.</p>
             </div>
             <div class="btn-row" style="margin:0;">
               <button class="btn-link-share" data-share-shortcut="catalog">Copy Link</button>
@@ -784,39 +806,46 @@ function renderAppShell(): void {
         </div>
       </section>
 
-      <!-- TAB 3: MARIMO WASM HIGH-DIMENSIONAL EMBEDDING LAB -->
+      <!-- TAB 3: INTERACTIVE STEP-BY-STEP TUTORIAL & MARIMO WASM LAB -->
       <section id="tab-marimo" class="tab-panel">
         <div id="card-marimo" class="card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
             <div>
-              <h2>Marimo High-Dimensional Embedding &amp; Added-Numbers Lab (Pyodide WASM)</h2>
+              <h2>Interactive Step-by-Step Tutorial &amp; Marimo Embedding Lab (Pyodide WASM)</h2>
               <p class="lead" style="margin-bottom:8px;">
-                Built with <code>marimo</code> and compiled to WebAssembly. Pick any scenario below, filter the distinct physical and activity numbers we added to frozen <code>TESSERA v2.0</code> (by stream, site-<code>ICC</code> band, or value percentile), and brush-select embedding clusters live.
+                Built with <code>marimo</code> and compiled to WebAssembly with <strong>automatic startup &amp; autorun enabled</strong> (no manual play button needed). Follow the 6-step interactive tutorial with animations and intuition checks, or filter the physical and road numbers added to frozen <code>TESSERA v2.0</code> and brush-select clusters live.
               </p>
             </div>
             <div class="btn-row" style="margin:0;">
-              <button id="btn-share-marimo" class="btn-link-share" title="Copy direct link to this Marimo scenario">Copy Scenario Link</button>
+              <button id="btn-share-marimo" class="btn-link-share" title="Copy direct link to this tutorial step and scenario">Copy Lesson / Scenario Link</button>
               <a id="lnk-marimo-fullscreen" class="btn btn-primary" href="./marimo-explorer/index.html?view-as=present" target="_blank" rel="noopener">Open Fullscreen WASM &nearr;</a>
               <button id="btn-copy-marimo-uv" class="btn">Copy Local <code>uv run marimo</code></button>
             </div>
           </div>
 
           <div class="marimo-code-banner">
-            <div>
-              <strong>Code is hidden by default</strong> for clean interactive exploration. You can switch Python code back on at any time — using the button on the right, or by pressing <code>Ctrl+.</code> / <code>&#8984;+.</code> (or clicking the bottom-right App/Code icon inside the notebook) — to inspect every cell, edit parameters or Python code, and <strong>re-run it directly in your browser using your own device's CPU</strong>.
+            <div style="flex:1 1 360px;">
+              <strong>Auto-runs automatically on your browser CPU</strong> — code is hidden by default for a clean tutorial &amp; app experience. Switch Python code back on anytime using the <strong>Show &amp; Edit Python Code</strong> button, or press <code>Ctrl+.</code> / <code>&#8984;+.</code> to inspect cells, edit formulas, and watch updated cells <strong>re-run automatically on your own device</strong>.
             </div>
-            <button id="btn-toggle-marimo-code" class="btn btn-secondary" style="white-space:nowrap;">Show &amp; Edit Python Code</button>
+            <button id="btn-toggle-marimo-code" class="btn btn-secondary" style="white-space:nowrap; flex-shrink:0;">Show &amp; Edit Python Code</button>
           </div>
 
-          <div class="shortcut-strip" role="region" aria-label="Marimo Scenario Presets">
-            <span class="shortcut-label">Jump to Scenario:</span>
+          <div class="shortcut-strip" role="region" aria-label="Interactive Step-by-Step Tutorial Lessons">
+            <span class="shortcut-label">Interactive Tutorial:</span>
+            ${MARIMO_TUTORIAL_LESSONS.map(
+              (ls) => `<button class="pill-btn marimo-lesson-btn" data-lesson="${ls.id}" data-scenario="${ls.scenario}" data-channel="${ls.channel}" data-color-by="${ls.colorBy}">${ls.short}</button>`,
+            ).join('')}
+          </div>
+
+          <div class="shortcut-strip" role="region" aria-label="Marimo Scenario Presets" style="margin-top:6px;">
+            <span class="shortcut-label">Direct Scenario:</span>
             ${MARIMO_SCENARIO_LABELS.map(
-              (sc) => `<button class="pill-btn marimo-scenario-btn" data-scenario="${sc.id}" data-channel="${sc.defaultChannel}">${sc.short}</button>`,
+              (sc) => `<button class="pill-btn marimo-scenario-btn" data-scenario="${sc.id}" data-channel="${sc.defaultChannel}" data-lesson="${sc.lesson}">${sc.short}</button>`,
             ).join('')}
           </div>
 
           <div id="marimo-mount" style="margin-top:10px;">
-            <div class="status-msg">Booting Pyodide WebAssembly Marimo notebook inside this tab (takes ~5–10 seconds on first load, 100% client-side CPU).</div>
+            <div class="status-msg">Booting Pyodide WebAssembly notebook — cells auto-run automatically when Python finishes loading (~5–8 seconds on first visit, 100% client-side CPU).</div>
           </div>
         </div>
       </section>
@@ -837,7 +866,7 @@ function renderAppShell(): void {
               <p><strong>Subject:</strong> Making Open 2026 NISAR L-Band Radar Immediately Usable at 10-Metre Resolution Through Seasonal Summary COGs and Open Tile-Boundary Manifests</p>
               <p>Dear NASA and ISRO Teams,</p>
               <p>Making global 2026 NISAR L-band radar data free and open is an extraordinary service to public science. Yet across our 120-site empirical evaluation spanning 108 Indian landscapes and 12 NOAA USCRN buried soil-moisture stations (36 locked primary tests, bit-exact 0.0-diff CPU replay), we saw a wide practical gap between data being technically free and data being usable by state water offices, farming cooperatives, forestry teams, and regional universities without data-center GPUs.</p>
-              <p>Today, extracting a single season of L-band backscatter and 12-to-36-day interferometric coherence over one 11 km block requires wrestling with 30 to 50 GB of raw HDF5 swaths or custom byte-range parsers (median 828.9 MiB and 425 CPU s per Indian tile in our archive). At the same time, our study shows that twelve deterministic arithmetic summaries (<code>NISAR_Stats_12D</code>) beat a 752,545-parameter self-supervised neural encoder on 11 of 12 real soil-moisture stations (0.1061 vs 0.1319 m&sup3;/m&sup3; mean station RMSE, Holm p = 0.00391) and, in our retrospective multi-sensor benchmark paired with frozen 10 m <code>TESSERA v2.0</code>, terrain, and pre-overpass meteorology, lower mean station RMSE from 0.1249 to 0.0893 m&sup3;/m&sup3; (0.0941 without modeled <code>GWETTOP</code>; descriptive pooled RMSE 0.0870 vs 0.1175 for official 200 m <code>L3_SME2</code> on identical quality-checked frames, n = 70).</p>
+              <p>Today, extracting a single season of L-band backscatter and 12-to-36-day interferometric coherence over one 11 km block requires wrestling with 30 to 50 GB of raw HDF5 swaths or custom byte-range parsers (median 828.9 MiB and 425 CPU s per Indian tile in our archive). At the same time, our study shows that twelve deterministic arithmetic summaries (<code>NISAR_Stats_12D</code>) beat a 752,545-parameter self-supervised neural encoder on 11 of 12 real soil-moisture stations (0.1061 vs 0.1319 m&sup3;/m&sup3; mean station RMSE, Holm p = 0.00391) and, in our retrospective multi-sensor benchmark paired with frozen 10 m <code>TESSERA v2.0</code>, terrain, and pre-overpass meteorology, lower mean station RMSE from 0.1249 to 0.0893 m&sup3;/m&sup3; (0.0941 without modeled <code>GWETTOP</code>; descriptive pooled RMSE 0.0870 vs 0.1175 for official 200 m <code>L3_SME2</code> on identical quality-checked frames, n = 70). Our standalone open-source Python SDK (<a href="${SDK_REPO_URL}" target="_blank" rel="noopener">nisar-tessera-sdk</a>, AGPL-3.0-or-later) demonstrates this end-to-end: streaming one live 2026 pass over an Indian 0.1&deg; tile in 46.56 MiB with 0.0 float16 difference and exporting a ready-to-use 19.03 MiB 12-band Float32 COG paired with a validated <code>.geoplugin.json</code> manifest. All 48 processed benchmark sites are archived on <a href="${ZENODO_URL}" target="_blank" rel="noopener">Zenodo (${ZENODO_DOI})</a> for zero-credential offline replay, and the companion Algorithm Theoretical Basis Document (ATBD) and Level-3 seasonal COG specification preprint has been submitted to EarthArXiv (currently awaiting moderation).</p>
               <h3>Three Concrete, Low-Cost Public Data Releases We Respectfully Request</h3>
               <p><strong>1. Standard Level-3 Seasonal &amp; Annual 10 m <code>NISAR_Stats_12D</code> Cloud-Optimized GeoTIFFs (COGs):</strong> Publish pre-aggregated quarterly, monsoon-window (June 1 – October 15), and annual 12-band 10 m COGs snapped strictly to integer 10 m UTM tile grids (~15–20 MB per 0.1&deg; tile). Any district engineer or student could open cloud-piercing L-band radar in QGIS, a browser, or an offline smartphone in seconds.</p>
               <p><strong>2. Per-Pass COG or Zarr Mirrors of Five Core <code>L2_GCOV</code> &amp; <code>L2_GUNW</code> Layers:</strong> Expose <code>HHHH</code>, <code>HVHV</code>, <code>rtcGammaToSigmaFactor</code>, the pixel validity mask, and <code>GUNW coherenceMagnitude</code> as standard COGs or Zarr arrays so flood, cyclone, and crop-window teams can compute custom date windows without specialized HDF5 B-tree readers.</p>
@@ -1002,8 +1031,8 @@ function renderAppShell(): void {
     </main>
 
     <footer>
-      <div>Author: Amit Kumar (k.a.m.i.t@protonmail.com) · License: GNU AGPL-3.0-or-later</div>
-      <div>Preprint: <a href="${PREPRINT_URL}" target="_blank" rel="noopener">EarthArXiv (${PREPRINT_DOI})</a> · Explorer: <a href="${CANONICAL_URL}" target="_blank" rel="noopener">${CANONICAL_URL}</a> · Explorer Code: <a href="https://github.com/amitportal/geoplugin-explorer" target="_blank" rel="noopener">amitportal/geoplugin-explorer</a> · Research Code: <a href="https://github.com/amitportal/geoplugin" target="_blank" rel="noopener">amitportal/geoplugin</a></div>
+      <div>Author: Amit Kumar (k.a.m.i.t@protonmail.com) · License: GNU AGPL-3.0-or-later · Companion NISAR ATBD &amp; Level-3 COG preprint submitted to EarthArXiv (awaiting moderation)</div>
+      <div>Preprint: <a href="${PREPRINT_URL}" target="_blank" rel="noopener">EarthArXiv (${PREPRINT_DOI})</a> · NISAR SDK: <a href="${SDK_REPO_URL}" target="_blank" rel="noopener">amitportal/nisar-tessera-sdk</a> · 48-Site Data: <a href="${ZENODO_URL}" target="_blank" rel="noopener">Zenodo (${ZENODO_DOI})</a> · Explorer Code: <a href="https://github.com/amitportal/geoplugin-explorer" target="_blank" rel="noopener">amitportal/geoplugin-explorer</a> · Research Code: <a href="https://github.com/amitportal/geoplugin" target="_blank" rel="noopener">amitportal/geoplugin</a></div>
     </footer>
   `;
 }
@@ -2281,24 +2310,52 @@ function mountOrUpdateMarimo(forceReload = false): void {
       : 'Show & Edit Python Code';
   }
 
+  const activeScenario = routeState.scenario ?? 'monsoon_0s2';
+  const matchedScen = MARIMO_SCENARIO_LABELS.find((s) => s.id === activeScenario);
+  const activeLesson = routeState.lesson ?? matchedScen?.lesson ?? '1';
+
+  document.querySelectorAll<HTMLButtonElement>('.marimo-lesson-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.lesson === activeLesson);
+  });
   document.querySelectorAll<HTMLButtonElement>('.marimo-scenario-btn').forEach((b) => {
-    b.classList.toggle('active', b.dataset.scenario === (routeState.scenario ?? 'monsoon_0s2'));
+    b.classList.toggle('active', b.dataset.scenario === activeScenario);
   });
 
   if (!forceReload && marimoCurrentUrl === src) return;
   marimoCurrentUrl = src;
   const mount = document.getElementById('marimo-mount')!;
-  mount.innerHTML = `<iframe class="marimo-frame" src="${src}" title="GeoPlugin & TESSERA Marimo WASM High-Dimensional Embedding Explorer" loading="lazy"></iframe>`;
+  mount.innerHTML = `<iframe class="marimo-frame" src="${src}" title="GeoPlugin & TESSERA Interactive Step-by-Step Tutorial & Marimo WASM Lab" loading="lazy"></iframe>`;
 }
 
 function initMarimoTab(): void {
+  document.querySelectorAll<HTMLButtonElement>('.marimo-lesson-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ls = btn.dataset.lesson as MarimoLessonId;
+      const sc = btn.dataset.scenario as MarimoScenarioId;
+      const ch = btn.dataset.channel;
+      const cb = (btn.dataset.colorBy as 'label' | 'channel') ?? 'channel';
+      routeState = {
+        ...routeState,
+        tab: 'marimo',
+        lesson: ls,
+        scenario: sc,
+        marimoChannel: ch,
+        marimoColorBy: cb,
+      };
+      syncBrowserHash();
+      mountOrUpdateMarimo(true);
+    });
+  });
+
   document.querySelectorAll<HTMLButtonElement>('.marimo-scenario-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const sc = btn.dataset.scenario as MarimoScenarioId;
       const ch = btn.dataset.channel;
+      const ls = (btn.dataset.lesson as MarimoLessonId) ?? '1';
       routeState = {
         ...routeState,
         tab: 'marimo',
+        lesson: ls,
         scenario: sc,
         marimoChannel: ch,
         marimoColorBy: sc === 'monsoon_0s2' || sc === 'thermal_icc' || sc === 'uscrn_soil' || sc === 'uscrn_no_gwettop' ? 'channel' : 'label',
@@ -2318,6 +2375,7 @@ function initMarimoTab(): void {
     copyShareUrlWithFeedback(ev.currentTarget as HTMLButtonElement, {
       tab: 'marimo',
       lens: routeState.lens,
+      lesson: routeState.lesson,
       scenario: routeState.scenario ?? 'monsoon_0s2',
       mode: routeState.mode,
       iccFilter: routeState.iccFilter,
@@ -2594,11 +2652,20 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
       <div class="stat-tile"><div class="stat-label">Plugin Volume (Mixed Raster+HTTP)</div><div class="stat-value">${dl >= 1024 ? `${(dl / 1024).toFixed(2)} GiB` : `${dl.toFixed(1)} MiB`}</div><div class="stat-note">${(km * km).toLocaleString()} km² · excludes host TESSERA download</div></div>
       <div class="stat-tile"><div class="stat-label">Plugin CPU &amp; Stored Tile</div><div class="stat-value">${cpuMin < 1 ? `${Math.round(cpuMin * 60)} s` : `${cpuMin.toFixed(1)} min`} / ${phone.toFixed(1)} MB</div><div class="stat-note">Zero GPU · &lt;1 ms linear readout</div></div>
     `;
-    document.getElementById('cli-preview')!.textContent = [
-      `# Audit manifest bounds & launch local Marimo WASM explorer with uv:`,
-      `uv run python -m geoplugin.cli check-bounds --manifest ./${cfg.flag}.geoplugin.json`,
-      `uv run marimo edit notebooks/explore_geoplugin_embeddings.py`,
-    ].join('\n');
+    document.getElementById('cli-preview')!.textContent = (
+      selStack.value === 'nisar_fine38'
+        ? [
+            `# Generate 12-band NISAR_Stats_12D COG + .geoplugin.json with nisar-tessera-sdk:`,
+            `nisar-tessera stats12 --shard-npz ./tile.npz --reference-tiff ./utm10m.tif --out-tif ./NISAR_Stats_12D.tif --emit-geoplugin-manifest ./NISAR_Stats_12D.geoplugin.json`,
+            `geoplugin check-bounds --manifest ./NISAR_Stats_12D.geoplugin.json`,
+            `# Zero-credential 48-site offline replay shards: https://doi.org/${ZENODO_DOI}`,
+          ]
+        : [
+            `# Audit manifest bounds & launch local Marimo WASM explorer with uv:`,
+            `uv run python -m geoplugin.cli check-bounds --manifest ./${cfg.flag}.geoplugin.json`,
+            `uv run marimo edit notebooks/explore_geoplugin_embeddings.py`,
+          ]
+    ).join('\n');
     if (sync) syncBrowserHash({ tab: 'study', km, stack: selStack.value as ExplorerRouteState['stack'] });
   };
   [inKm, selStack].forEach((e) => e.addEventListener('input', () => updatePlanner(true)));
@@ -2615,18 +2682,20 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
 
   // Shareable Deep Links Directory
   const deepLinks = [
+    { label: 'Interactive Step-by-Step Tutorial (Start)', hash: '#tutorial', desc: '6-step guided public-science tutorial with live experiments & auto-running WASM' },
+    { label: 'Lesson 3: Regional Shortcut Trap (Site ICC)', hash: '#lesson-3', desc: 'Contrast regional Kelvin heat (ICC 0.836) vs 210 m local cooling live' },
+    { label: 'Lesson 4: 12 Stats Beat 752k Neural Net', hash: '#lesson-4', desc: 'Explore 164 real USCRN 5 cm soil-moisture passes & NISAR_Stats_12D' },
     { label: '3D Tile-Boundary Stack', hash: '#3d-stack', desc: 'Interactive 3D UTM plugin layers beside frozen TESSERA' },
     { label: '3D Monsoon Added-Number Filter', hash: '#monsoon', desc: '0-S2 Monsoon Cloud Blackout colored by ALOS L-band RVI' },
     { label: 'Marimo Lab: Monsoon Blackout (0-S2)', hash: '#marimo-monsoon', desc: 'Filter Terrain, Traffic & ALOS numbers live in browser WASM' },
-    { label: 'Marimo Lab: USCRN 5 cm Soil Moisture', hash: '#marimo-soil', desc: 'Explore 164 real USCRN passes & NISAR_Stats_12D channels' },
     { label: 'Marimo Lab: Soil Without GWETTOP', hash: '#marimo-no-gwettop', desc: 'D5 sensitivity ablation dropping modeled MERRA-2 wetness' },
-    { label: 'Marimo Lab: Thermal ICC Audit', hash: '#marimo-thermal', desc: 'Contrast regional Kelvin heat (ICC 0.836) vs 210 m local cooling' },
-    { label: 'Marimo Lab: Open Editable Python Code', hash: '#marimo-code', desc: 'Launch directly with Python cells open for editing on browser CPU' },
+    { label: 'Marimo Lab: Open Editable Python Code', hash: '#marimo-code', desc: 'Launch directly with Python cells open for editing & autorun on browser CPU' },
     { label: 'Workbench: 6-Landscape .safetensors Compiler', hash: '#compiler', desc: 'Auto-runs ChannelICCProjector + ForwardWeightCompiler in browser' },
     { label: 'Workbench: Double-Click Similarity Search', hash: '#similarity', desc: '24x24 monsoon village grid with live cosine similarity heatmap' },
     { label: 'Open Letter to NASA & ISRO', hash: '#open-letter', desc: 'Read & sign the 10 m seasonal NISAR COG community request' },
     { label: 'All 36 Locked Primary Tests (Technical)', hash: '#all-36-tests', desc: 'Full 8-family Holm scorecard with site-mean & pooled scores' },
     { label: 'Empirical 108-Site ICC Table', hash: '#icc-table', desc: 'Measured uniform-pixel site ICC across all 8 public streams' },
+    { label: 'Social & News Visual Media Kit', hash: '#media', desc: 'All 6 looping GIF animations + 7 print-ready 300-DPI PNGs with captions' },
   ];
   const dlDir = document.getElementById('deeplink-directory')!;
   dlDir.innerHTML = deepLinks
@@ -2660,29 +2729,133 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
 
   // Public Media Gallery (relative ./media/ paths for GitHub Pages + local preview!)
   const items = [
-    { file: '05_geoplugin_3d_layer_assembly.gif', title: 'Animation: 3D Tile-Boundary Layer Assembly (GIF)', desc: 'Shows how Class I/III physical plugins attach onto frozen 10 m TESSERA v2.0 via ChannelICCProjector and ForwardWeightCompiler.' },
-    { file: '01_three_eyes_monsoon_canopy.gif', title: 'Animation: Three Satellites Under Monsoon Clouds (GIF)', desc: 'Optical cameras stop at clouds, C-band bounces off upper leaves, and 24.2 cm NISAR L-band reaches wet 5 cm soil.' },
-    { file: '02_village_grid_400x_zoom.gif', title: 'Animation: 200 m Blur vs 400 x 10 m Plots (GIF)', desc: '400x finer resolution plus lower RMSE (0.087 multi-plugin vs 0.117 official 200 m L3_SME2).' },
-    { file: '03_twelve_numbers_across_seasons.gif', title: 'Animation: 12-Day Repeat Passes into 12 Numbers (GIF)', desc: 'How repeat GCOV bounces and GUNW coherence drops become deterministic NISAR_Stats_12D.' },
-    { file: '05_geoplugin_tile_boundary_stack.png', title: 'Diagram: GeoPlugin Tile-Boundary Architecture (300 DPI PNG)', desc: 'Complete 10 m integer UTM stack, Provisional Design Recommendations, and 3.7–13.1 KB self-contained .safetensors pipeline.' },
-    { file: '04_what_worked_and_what_did_not.png', title: 'Diagram: Verified 120-Site, 36-Test Scorecard (300 DPI PNG)', desc: 'Confirmed Holm wins across monsoon, soil moisture, canopy height, and 2B-S portability plus honest negatives.' },
-    { file: '01_three_eyes_in_the_sky.png', title: 'Diagram: Three Eyes in the Sky (300 DPI PNG)', desc: 'Print-ready editorial diagram embedded in the updated public articles and Word packs.' },
-    { file: '02_field_sharpness_10m_vs_200m.png', title: 'Diagram: 10 m vs 200 m Soil Moisture Sharpness (300 DPI PNG)', desc: 'Updated with multi-plugin causal 0.087 m³/m³ benchmark alongside NISAR_Stats_12D and L3_SME2.' },
+    {
+      file: '07_monsoon_embedding_separation.gif',
+      title: 'Animation: Monsoon Cloud Blackout (0-S2) Embedding Separation (GIF)',
+      desc: 'Real 10 m pixels across 6 Indian landscapes morphing from cloud-blind frozen TESSERA to +22 all-weather numbers (45/48 Indian sites improved, Holm p = 0.00006, 6.20 MiB/tile).',
+      lessonHash: '#lesson-1',
+      caption: `Monsoon cloud blackout (0-S2): Real 10 m pixels across 6 Indian landscapes. Bolting 22 zero-account all-weather numbers (6.20 MiB mixed median/tile) beside frozen TESSERA v2.0 lifted mean site Macro-F1 from 0.1840 to 0.2687 across 45 of 48 Indian sites (Holm p = 0.00006). Interactive tutorial: ${CANONICAL_URL}/#lesson-1 · Preprint: ${PREPRINT_URL} (AGPL-3.0).`,
+    },
+    {
+      file: '06_regional_shortcut_icc_trap.gif',
+      title: 'Animation: The Regional Shortcut Trap (Site ICC) & ChannelICCProjector (GIF)',
+      desc: 'Shows how raw regional heat (ICC = 0.836) lets models memorize state climate — and how ChannelICCProjector centres tile means while keeping 210 m local cooling (ICC = 0.00012) intact.',
+      lessonHash: '#lesson-3',
+      caption: `The Regional Shortcut Trap (Site ICC): Raw regional temperature (ICC = 0.836) tricks models into memorizing state climate instead of land cover. ChannelICCProjector subtracts each tile's unlabeled mean for ICC >= 0.50 while preserving 210 m local cooling (ICC = 0.00012), recovering +0.1122 site Macro-F1 on coarse Class II layers (P3.1, Holm p = 0.01016). Try live: ${CANONICAL_URL}/#lesson-3 · Preprint: ${PREPRINT_URL} (AGPL-3.0).`,
+    },
+    {
+      file: '05_geoplugin_3d_layer_assembly.gif',
+      title: 'Animation: 3D Tile-Boundary Layer Assembly (GIF)',
+      desc: 'Shows how Class I/III physical plugins attach onto frozen 10 m TESSERA v2.0 via ChannelICCProjector and convex linear readouts (3.7–13.1 KB .safetensors).',
+      lessonHash: '#lesson-2',
+      caption: `Zero backbone retraining: GeoPlugin snaps free radar, 30 m terrain, thermal cooling, and OSM road layers beside frozen 10 m TESSERA v2.0 on the exact integer UTM grid and compiles 3.7–13.1 KB self-contained .safetensors readout bundles. Interactive tutorial: ${CANONICAL_URL}/#lesson-2 · Preprint: ${PREPRINT_URL} (AGPL-3.0).`,
+    },
+    {
+      file: '01_three_eyes_monsoon_canopy.gif',
+      title: 'Animation: Three Satellites Under Monsoon Clouds (GIF)',
+      desc: 'Optical cameras stop at clouds, 5.55 cm C-band bounces off upper leaves, and 24.2 cm NISAR L-band reaches wet 5 cm soil and tree trunks.',
+      lessonHash: '#lesson-1',
+      caption: `Three Eyes Over Monsoon Farmland: Optical sunlight cameras stop at monsoon clouds, short 5.55 cm C-band radar bounces off upper leaves, and 24.2 cm NASA-ISRO NISAR L-band radar reaches wet 5 cm soil and tree trunks. Interactive tutorial: ${CANONICAL_URL}/#lesson-1 · Preprint: ${PREPRINT_URL} (AGPL-3.0).`,
+    },
+    {
+      file: '02_village_grid_400x_zoom.gif',
+      title: 'Animation: 200 m Blur vs 400 x 10 m Plots (GIF)',
+      desc: '400x finer resolution plus lower 5 cm soil-moisture RMSE (0.0870 multi-plugin vs 0.1175 official 200 m L3_SME2 on n = 70 identical quality-checked passes).',
+      lessonHash: '#lesson-4',
+      caption: `400x finer detail AND lower soil-moisture error: Inside one 200 m official pixel (4 hectares), 10 m TESSERA + GeoPlugin separates 400 farm-sized cells and lowers pooled 5 cm soil-moisture RMSE from 0.1175 to 0.0870 m³/m³ on identical quality-checked USCRN passes (n = 70). Explore live: ${CANONICAL_URL}/#lesson-4 · Preprint: ${PREPRINT_URL} (AGPL-3.0).`,
+    },
+    {
+      file: '03_twelve_numbers_across_seasons.gif',
+      title: 'Animation: 12-Day Repeat Passes into 12 Numbers (GIF)',
+      desc: 'How repeat 12-day GCOV bounces and GUNW coherence drops become deterministic NISAR_Stats_12D — beating a 752,545-parameter neural encoder on 11/12 USCRN stations.',
+      lessonHash: '#lesson-4',
+      caption: `Zero neural training: 12 plain-math radar summaries (NISAR_Stats_12D — backscatter averages, seasonal spreads, vegetation ratio, slope adjustment, and 12-36-day stillness) beat a 752,545-parameter unit-norm radar encoder on 11 of 12 USCRN stations (0.1061 vs 0.1319 m³/m³ RMSE, Holm p = 0.00391). Explore live: ${CANONICAL_URL}/#lesson-4 · Preprint: ${PREPRINT_URL} (AGPL-3.0).`,
+    },
+    {
+      file: '06_regional_shortcut_icc_trap.png',
+      title: 'Diagram: Regional Shortcut Trap & ChannelICCProjector (300 DPI PNG)',
+      desc: 'Print-ready 3-panel figure comparing raw regional Kelvin climate (ICC = 0.836, faint), tile-centred values (solid), 210 m local cooling (ICC = 0.00012), and verified P3.1 recovery.',
+      lessonHash: '#lesson-3',
+      caption: `Print-ready figure (300 DPI): Raw regional temperature (ICC = 0.836) vs ChannelICCProjector tile centring vs 210 m local evaporative cooling (ICC = 0.00012) across 6 Indian landscapes, with verified P3.1 16-site F1 recovery (0.1957 -> 0.3079, Holm p = 0.01016). Source: ${CANONICAL_URL}/#lesson-3 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
+    },
+    {
+      file: '07_monsoon_embedding_separation.png',
+      title: 'Diagram: Monsoon 0-S2 Embedding Separation & 48-Site Result (300 DPI PNG)',
+      desc: 'Print-ready verified PCA cloud + 48-site Pan-India scorecard showing 45/48 landscapes improved (0.1840 -> 0.2687 site F1, Holm p = 0.00006, 6.20 MiB/tile).',
+      lessonHash: '#lesson-1',
+      caption: `Print-ready figure (300 DPI): Real 360-pixel 6-landscape monsoon 0-S2 embedding separation with verified Pan-India 48-site Macro-F1 recovery (0.1840 -> 0.2687, 45/48 sites, Holm p = 0.00006, 6.20 MiB/tile). Source: ${CANONICAL_URL}/#lesson-1 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
+    },
+    {
+      file: '05_geoplugin_tile_boundary_stack.png',
+      title: 'Diagram: GeoPlugin Tile-Boundary Architecture (300 DPI PNG)',
+      desc: 'Complete 10 m integer UTM stack, Provisional Design Recommendations, and 3.7–13.1 KB self-contained .safetensors pipeline.',
+      lessonHash: '#lesson-2',
+      caption: `Print-ready figure (300 DPI): GeoPlugin tile-boundary architecture attaching Class I/III physical layers beside frozen 10 m TESSERA v2.0 with zero backbone retraining. Source: ${CANONICAL_URL}/#lesson-2 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
+    },
+    {
+      file: '04_what_worked_and_what_did_not.png',
+      title: 'Diagram: Verified 120-Site, 36-Test Scorecard (300 DPI PNG)',
+      desc: 'Confirmed Holm wins across monsoon, soil moisture, canopy height, and 2B-S portability plus honest negatives and simpler baselines.',
+      lessonHash: '#lesson-5',
+      caption: `Print-ready figure (300 DPI): Complete 120-site, 36-locked-test GeoPlugin scorecard (10/26 multi-sensor Holm wins + 1/4 H2 win, 0 multi-sensor losses, 0.0-diff CPU replay) with transparent negatives. Source: ${CANONICAL_URL}/#lesson-5 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
+    },
+    {
+      file: '01_three_eyes_in_the_sky.png',
+      title: 'Diagram: Three Eyes in the Sky (300 DPI PNG)',
+      desc: 'Print-ready editorial diagram contrasting optical cameras, 5.55 cm C-band, and 24.2 cm L-band radar penetration through clouds and canopy.',
+      lessonHash: '#lesson-1',
+      caption: `Print-ready figure (300 DPI): Optical Sentinel-2 vs 5.55 cm Sentinel-1 C-band vs 24.2 cm NASA-ISRO NISAR L-band penetration through monsoon clouds, canopy, and top 5 cm soil. Source: ${CANONICAL_URL}/#lesson-1 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
+    },
+    {
+      file: '02_field_sharpness_10m_vs_200m.png',
+      title: 'Diagram: 10 m vs 200 m Soil Moisture Sharpness (300 DPI PNG)',
+      desc: 'Updated with multi-plugin causal 0.0870 m³/m³ benchmark alongside NISAR_Stats_12D and official 200 m L3_SME2.',
+      lessonHash: '#lesson-4',
+      caption: `Print-ready figure (300 DPI): 400x finer 10 m soil-moisture detail vs official 200 m L3_SME2 with verified USCRN 5 cm probe RMSE bars (12 stations, 164 passes). Source: ${CANONICAL_URL}/#lesson-4 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
+    },
+    {
+      file: '03_how_12_numbers_work.png',
+      title: 'Diagram: How 12 Plain Radar Numbers Work (300 DPI PNG)',
+      desc: 'Print-ready visual breakdown of the 8 GCOV backscatter and 4 GUNW interferometric stillness channels in NISAR_Stats_12D.',
+      lessonHash: '#lesson-4',
+      caption: `Print-ready figure (300 DPI): How repeat 12-day NISAR passes become 12 deterministic physics numbers (NISAR_Stats_12D) that beat a 752k-parameter neural encoder on 11/12 stations. Source: ${CANONICAL_URL}/#lesson-4 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
+    },
   ];
-  document.getElementById('media-gallery')!.innerHTML = items
+  const mediaEl = document.getElementById('media-gallery')!;
+  mediaEl.innerHTML = items
     .map(
-      (it) => `
+      (it, idx) => `
       <div class="media-card">
         <img src="./media/${it.file}" alt="${it.title}" loading="lazy" />
         <div class="media-card-body">
           <strong>${it.title}</strong>
           <p style="margin:4px 0 8px; color:var(--muted);">${it.desc}</p>
-          <a href="./media/${it.file}" download="${it.file}">Download ${it.file}</a>
+          <div class="btn-row" style="margin:6px 0 0; gap:6px;">
+            <a class="btn-link-share" href="./media/${it.file}" download="${it.file}" style="text-decoration:none;">Download ${it.file.endsWith('.gif') ? 'GIF' : 'PNG'}</a>
+            <button class="btn-link-share media-copy-caption-btn" data-media-idx="${idx}" title="Copy ready-to-paste caption & attribution for news articles or social posts">Copy News/Social Caption</button>
+            <button class="btn-link-share media-open-lesson-btn" data-hash="${it.lessonHash}" title="Open the matching interactive tutorial lesson">Open Interactive Lesson &rarr;</button>
+          </div>
         </div>
       </div>
     `,
     )
     .join('');
+
+  mediaEl.querySelectorAll<HTMLButtonElement>('.media-copy-caption-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const item = items[Number(btn.dataset.mediaIdx)];
+      if (!item) return;
+      try { await navigator.clipboard.writeText(item.caption); } catch { /* ignore */ }
+      const prev = btn.textContent;
+      btn.classList.add('copied');
+      btn.textContent = 'Caption Copied!';
+      setTimeout(() => { btn.classList.remove('copied'); btn.textContent = prev; }, 1600);
+    });
+  });
+
+  mediaEl.querySelectorAll<HTMLButtonElement>('.media-open-lesson-btn').forEach((btn) => {
+    btn.addEventListener('click', () => navigateToHash(btn.dataset.hash!));
+  });
 
   return {
     applyRoute(r: ExplorerRouteState) {
@@ -2761,7 +2934,12 @@ async function boot(): Promise<void> {
   applyRouteFromLocation = (hashStr: string, searchStr = '') => {
     if (!hashStr && !searchStr) return;
     const parsed = parseExplorerRoute(hashStr, searchStr);
-    routeState = { ...routeState, ...parsed };
+    const nextRoute: ExplorerRouteState = { ...routeState, ...parsed };
+    if (parsed.tab === 'marimo' && parsed.scenario && !parsed.lesson) {
+      const matched = MARIMO_SCENARIO_LABELS.find((s) => s.id === parsed.scenario);
+      nextRoute.lesson = matched?.lesson;
+    }
+    routeState = nextRoute;
     if (parsed.lens) setLens(parsed.lens, true);
     activateTab(parsed.tab, true);
 

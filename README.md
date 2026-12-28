@@ -3,8 +3,11 @@
 **Author:** Amit Kumar (`k.a.m.i.t@protonmail.com`)  
 **License:** GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)  
 **Preprint (EarthArXiv):** [https://doi.org/10.31223/X5FV7Q](https://doi.org/10.31223/X5FV7Q) (`10.31223/X5FV7Q`)  
+**Companion ATBD & Level-3 COG Preprint:** *Streaming NISAR L-Band Radar onto Frozen 10 m TESSERA v2.0 Embeddings: Algorithm Theoretical Basis, Open Python SDK, and Seasonal Level-3 GeoTIFF Specification* (submitted to EarthArXiv, currently awaiting moderation)  
+**Standalone NISAR-TESSERA Python SDK (`AGPL-3.0-or-later`):** https://github.com/amitportal/nisar-tessera-sdk  
+**Zenodo 48-Site Offline-Replay Archive (`AGPL-3.0-or-later`):** [https://doi.org/10.5281/zenodo.25704963](https://doi.org/10.5281/zenodo.25704963) (`10.5281/zenodo.25704963`)  
 **Companion Explorer URL:** https://amitportal.github.io/geoplugin-explorer  
-**Research Code Repository:** https://github.com/amitportal/geoplugin  
+**Research Code Repository (`AGPL-3.0-or-later`):** https://github.com/amitportal/geoplugin  
 **Companion Study:** 120 spatially separated sites (108 Indian landscapes + 12 NOAA USCRN soil-moisture stations), 8 public data streams, 36 locked primary tests (`10/26` multi-sensor Holm wins, `0` multi-sensor losses, `1/4` `H2` win, `0.0`-diff cross-process CPU replay on cached shards).
 
 This repository powers the public **GeoPlugin & NISAR-TESSERA Companion Explorer**, the WebAssembly **Marimo High-Dimensional Embedding Lab**, the Cloudflare Worker + D1 community backend, the signable **Open Letter to NASA & ISRO**, and all multi-audience outreach articles and programmable animations.
@@ -23,6 +26,7 @@ This repository powers the public **GeoPlugin & NISAR-TESSERA Companion Explorer
      - *Platform Shared NASA Test-Case Mode:* Bounded byte-range proxy (`/api/v1/nasa-proxy`) injecting server-side `NASA_EARTHDATA_TOKEN` without exposing credentials to the browser. Upfront consent policy ensures processed summary manifests & results integrate automatically into this platform and GitHub repository by default.
      - *Bring Your Own Credentials (NASA Earthdata, Google Earth Engine OAuth + GCP Project, Custom STAC):* Credentials stay strictly inside browser RAM (never sent to storage or logged). Processed results contribute by default to improve the open platform, with an explicit **"Keep my analysis 100% private"** opt-out unlocked exclusively when using your own keys.
    - Double-click any map pixel for instant `TEE`-style cosine similarity search, run seeded K-means clustering, audit the 16-field `.geoplugin.json` contract + per-channel site `ICC`, run `ChannelICCProjector` and `ForwardWeightCompiler`, and download Float32 GeoTIFFs (`.tif` for QGIS), `.geoplugin.json`, `3.7–13.1 KB` self-contained `.safetensors` readout bundles, `.csv`, and `.geojson`.
+   - **Where Fresh Processed Data Goes:** Heavy raster exports (`.tif`, `.safetensors`, `.csv`, `.geojson`) stay strictly on the user's device. Optional `< 1.5 MB` `.geoplugin.json` summary manifests and audit metrics are stored in Cloudflare D1 (`geoplugin-explorer-db`) with optional automated commit to `amitportal/geoplugin-explorer` once `GITHUB_PAT` is provisioned. Verified multi-site benchmark datasets are published as periodic curated archival snapshots on Zenodo (`10.5281/zenodo.25704963`) rather than per-click uploads.
 
 3. **Pyodide WebAssembly Marimo High-Dimensional Embedding Lab (`Tab 3`, `notebooks/explore_geoplugin_embeddings.py`)**
    - Built with `marimo` (inspired by `marimo-team/examples/explore_high_dimensional_data`) and exported via `marimo export html-wasm` so Python runs directly inside the user's browser.

@@ -11,6 +11,7 @@
 
 export type TabId = 'physics' | 'workbench' | 'marimo' | 'letter' | 'study';
 export type LensId = 'all' | 'farmer' | 'gis' | 'research';
+export type MarimoLessonId = '1' | '2' | '3' | '4' | '5' | '6';
 export type MarimoScenarioId =
   | 'monsoon_0s2'
   | 'worldcover_2bs'
@@ -37,7 +38,8 @@ export interface ExplorerRouteState {
   preset?: 'odisha' | 'assam' | 'kutch' | 'punjab' | 'bastar' | 'ghats';
   cred?: 'zero_account' | 'shared_nasa_test' | 'byok';
   demo?: '6site' | 'uscrn' | 'village';
-  // Tab 3 (Marimo Embedding Lab)
+  // Tab 3 (Interactive Tutorial & Marimo Embedding Lab)
+  lesson?: MarimoLessonId;
   scenario?: MarimoScenarioId;
   mode?: 'fused_icc' | 'host_only' | 'plugin_only' | 'fused_raw';
   iccFilter?: 'all' | 'low_icc' | 'high_icc';
@@ -53,6 +55,7 @@ export interface ExplorerRouteState {
 
 const VALID_TABS = new Set<TabId>(['physics', 'workbench', 'marimo', 'letter', 'study']);
 const VALID_LENSES = new Set<LensId>(['all', 'farmer', 'gis', 'research']);
+const VALID_LESSONS = new Set<MarimoLessonId>(['1', '2', '3', '4', '5', '6']);
 const VALID_SCENARIOS = new Set<MarimoScenarioId>([
   'monsoon_0s2',
   'worldcover_2bs',
@@ -87,16 +90,23 @@ export const SHORTCUT_ROUTES: Record<string, ExplorerRouteState> = {
   'village-demo': { tab: 'workbench', section: 'card-wb-stream', demo: 'village' },
   upload: { tab: 'workbench', section: 'card-wb-upload' },
   catalog: { tab: 'workbench', section: 'card-wb-catalog' },
-  // Tab 3 shortcuts (Marimo WASM Embedding Lab)
-  marimo: { tab: 'marimo', scenario: 'monsoon_0s2', showCode: false },
-  'marimo-monsoon': { tab: 'marimo', scenario: 'monsoon_0s2', marimoColorBy: 'channel', marimoChannel: 'alos_rvi_l', showCode: false },
-  'marimo-worldcover': { tab: 'marimo', scenario: 'worldcover_2bs', marimoColorBy: 'label', showCode: false },
-  'marimo-thermal': { tab: 'marimo', scenario: 'thermal_icc', marimoColorBy: 'channel', marimoChannel: 'lst_local_anom_mean', showCode: false },
-  'marimo-canopy': { tab: 'marimo', scenario: 'canopy_terrain', marimoColorBy: 'channel', marimoChannel: 'slope_deg_norm', showCode: false },
-  'marimo-water': { tab: 'marimo', scenario: 'jrc_water', marimoColorBy: 'label', showCode: false },
-  'marimo-soil': { tab: 'marimo', scenario: 'uscrn_soil', marimoColorBy: 'channel', marimoChannel: 'co_db_n_mean', showCode: false },
-  'marimo-no-gwettop': { tab: 'marimo', scenario: 'uscrn_no_gwettop', marimoColorBy: 'channel', marimoChannel: 'log1p_rain_prev_72h', showCode: false },
-  'marimo-code': { tab: 'marimo', scenario: 'monsoon_0s2', showCode: true },
+  // Tab 3 shortcuts (Interactive Tutorial & Marimo WASM Embedding Lab)
+  tutorial: { tab: 'marimo', lesson: '1', scenario: 'monsoon_0s2', marimoColorBy: 'channel', marimoChannel: 'alos_rvi_l', showCode: false },
+  'lesson-1': { tab: 'marimo', lesson: '1', scenario: 'monsoon_0s2', marimoColorBy: 'channel', marimoChannel: 'alos_rvi_l', showCode: false },
+  'lesson-2': { tab: 'marimo', lesson: '2', scenario: 'worldcover_2bs', marimoColorBy: 'label', marimoChannel: 'twi_proxy_norm', showCode: false },
+  'lesson-3': { tab: 'marimo', lesson: '3', scenario: 'thermal_icc', marimoColorBy: 'channel', marimoChannel: 'lst_local_anom_mean', showCode: false },
+  'lesson-4': { tab: 'marimo', lesson: '4', scenario: 'uscrn_soil', marimoColorBy: 'channel', marimoChannel: 'co_db_n_mean', showCode: false },
+  'lesson-5': { tab: 'marimo', lesson: '5', scenario: 'canopy_terrain', marimoColorBy: 'channel', marimoChannel: 'slope_deg_norm', showCode: false },
+  'lesson-6': { tab: 'marimo', lesson: '6', scenario: 'uscrn_no_gwettop', marimoColorBy: 'channel', marimoChannel: 'log1p_rain_prev_72h', showCode: false },
+  marimo: { tab: 'marimo', lesson: '1', scenario: 'monsoon_0s2', showCode: false },
+  'marimo-monsoon': { tab: 'marimo', lesson: '1', scenario: 'monsoon_0s2', marimoColorBy: 'channel', marimoChannel: 'alos_rvi_l', showCode: false },
+  'marimo-worldcover': { tab: 'marimo', lesson: '2', scenario: 'worldcover_2bs', marimoColorBy: 'label', showCode: false },
+  'marimo-thermal': { tab: 'marimo', lesson: '3', scenario: 'thermal_icc', marimoColorBy: 'channel', marimoChannel: 'lst_local_anom_mean', showCode: false },
+  'marimo-canopy': { tab: 'marimo', lesson: '5', scenario: 'canopy_terrain', marimoColorBy: 'channel', marimoChannel: 'slope_deg_norm', showCode: false },
+  'marimo-water': { tab: 'marimo', lesson: '5', scenario: 'jrc_water', marimoColorBy: 'label', showCode: false },
+  'marimo-soil': { tab: 'marimo', lesson: '4', scenario: 'uscrn_soil', marimoColorBy: 'channel', marimoChannel: 'co_db_n_mean', showCode: false },
+  'marimo-no-gwettop': { tab: 'marimo', lesson: '6', scenario: 'uscrn_no_gwettop', marimoColorBy: 'channel', marimoChannel: 'log1p_rain_prev_72h', showCode: false },
+  'marimo-code': { tab: 'marimo', lesson: '6', scenario: 'monsoon_0s2', showCode: true },
   // Tab 4 shortcuts (Open Letter)
   letter: { tab: 'letter' },
   'open-letter': { tab: 'letter', section: 'card-letter-text' },
@@ -205,6 +215,11 @@ export function parseExplorerRoute(hash: string, search = ''): ExplorerRouteStat
   const demo = params.get('demo')?.toLowerCase();
   if (demo === '6site' || demo === 'uscrn' || demo === 'village') state.demo = demo;
 
+  const lesson = params.get('lesson')?.trim();
+  if (lesson && VALID_LESSONS.has(lesson as MarimoLessonId)) {
+    state.lesson = lesson as MarimoLessonId;
+  }
+
   const scenario = params.get('scenario')?.toLowerCase();
   if (scenario && VALID_SCENARIOS.has(scenario as MarimoScenarioId)) {
     state.scenario = scenario as MarimoScenarioId;
@@ -270,6 +285,7 @@ export function serializeExplorerHash(state: Partial<ExplorerRouteState>): strin
     if (state.cred && state.cred !== 'zero_account') p.set('cred', state.cred);
     if (state.demo) p.set('demo', state.demo);
   } else if (tab === 'marimo') {
+    if (state.lesson) p.set('lesson', state.lesson);
     if (state.scenario) p.set('scenario', state.scenario);
     if (state.mode && state.mode !== 'fused_icc') p.set('mode', state.mode);
     if (state.iccFilter && state.iccFilter !== 'all') p.set('icc_filter', state.iccFilter);
@@ -298,6 +314,7 @@ export function buildMarimoIframeSrc(state: Partial<ExplorerRouteState>, baseHre
   if (!state.showCode) {
     p.set('view-as', 'present');
   }
+  if (state.lesson) p.set('lesson', state.lesson);
   if (state.scenario) p.set('scenario', state.scenario);
   if (state.mode) p.set('mode', state.mode);
   if (state.iccFilter) p.set('icc_filter', state.iccFilter);
