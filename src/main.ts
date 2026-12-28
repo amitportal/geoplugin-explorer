@@ -46,7 +46,6 @@ import {
 import {
   applyChannelIccProjector,
   compileForwardWeights,
-  cosineSimilaritySearch,
   seededKMeans,
   snapBboxTo10mUtmGrid,
   type CompiledDualBlockWeights,
@@ -82,6 +81,13 @@ import {
   getSpatialClassAlias,
   getStreamAlias,
 } from './i18n/channelAliases';
+import {
+  analyzeSelectedSpot,
+  formatAreaHuman,
+  getBasemapCanvasForBbox,
+  standardizedCosineSimilarity,
+  type BasemapStyle,
+} from './workbench/spotInspector';
 import { initTourAndHelp, type TourAndHelpController } from './ui/tourAndHelp';
 
 interface SamplePixel {
@@ -367,6 +373,10 @@ let wbState: WorkbenchState = {
   metricSummary: '',
   taskKind: 'features-only',
 };
+let wbBasemapStyle: BasemapStyle = 'satellite';
+let wbOverlayOpacity = 0.62;
+let wbBasemapCanvas: HTMLCanvasElement | null = null;
+let wbBasemapKey = '';
 
 function triggerDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -842,10 +852,24 @@ function renderAppShell(): void {
                 <h3 style="margin:0;" data-i18n="t2MapSimTitle">${p.t2MapSimTitle}</h3>
                 <select id="sel-preview-band" style="padding:6px 10px; border-radius:6px; border:1px solid var(--border); font-size:13px; max-width:100%; width:min(100%, 420px);"></select>
               </div>
-              <div class="canvas-wrap">
-                <canvas id="cv-wb-preview" width="460" height="340" style="cursor:crosshair;" title="Double-click any pixel on a grid to run instant TEE-style cosine similarity search"></canvas>
+              <div id="wb-map-toolbar" class="wb-map-toolbar" style="display:none;">
+                <div class="basemap-switch" role="group" aria-label="Background Map Layer">
+                  <button type="button" class="basemap-btn active" data-basemap="satellite" data-i18n="t2BasemapSat">${p.t2BasemapSat}</button>
+                  <button type="button" class="basemap-btn" data-basemap="streets" data-i18n="t2BasemapStreets">${p.t2BasemapStreets}</button>
+                  <button type="button" class="basemap-btn" data-basemap="none" data-i18n="t2BasemapNone">${p.t2BasemapNone}</button>
+                </div>
+                <label class="opacity-ctrl" for="sl-wb-opacity">
+                  <span data-i18n="t2OpacityLabel">${p.t2OpacityLabel}</span>
+                  <input id="sl-wb-opacity" type="range" min="0" max="100" value="62" />
+                  <span id="val-wb-opacity">62%</span>
+                </label>
               </div>
+              <div class="canvas-wrap">
+                <canvas id="cv-wb-preview" width="480" height="360" style="cursor:pointer;" title="Click or tap any spot on the map to inspect what is on the ground there and highlight matching places"></canvas>
+              </div>
+              <div id="wb-hover-strip" class="wb-hover-strip"></div>
               <div id="wb-legend" class="legend-row"></div>
+              <div id="wb-spot-inspector" class="spot-inspector" style="display:none;"></div>
             </div>
             <div>
               <h3 data-i18n="t2AuditTitle">${p.t2AuditTitle}</h3>
@@ -1544,11 +1568,154 @@ function initPhysicsAnd3DTab(
   };
 }
 
+function renderSpotInspectorCard(): void {
+  const el = document.getElementById('wb-spot-inspector');
+  if (!el) return;
+  if (wbState.mode !== 'grid' || wbState.rows.length === 0) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'block';
+  const pack = getPack(currentLang);
+  if (wbState.queryPixelIdx === undefined || !wbState.similarityScores) {
+    el.innerHTML = `
+      <div class="spot-inspector-title">${pack.t2SpotPromptTitle}</div>
+      <p class="spot-explain" style="margin-top:5px; margin-bottom:0;">${pack.t2SpotPromptBody}</p>
+    `;
+    return;
+  }
+
+  const spot = analyzeSelectedSpot({
+    queryIdx: wbState.queryPixelIdx,
+    width: wbState.width,
+    height: wbState.height,
+    bbox: wbState.bbox,
+    bandNames: wbState.bandNames,
+    rows: wbState.rows,
+    similarityScores: wbState.similarityScores,
+    lang: currentLang,
+  });
+
+  const isHi = currentLang === 'hi';
+  const selPreview = document.getElementById('sel-preview-band') as HTMLSelectElement | null;
+  const viewingSim = selPreview?.value === 'similarity';
+  const latStr = `${Math.abs(spot.lat).toFixed(4)}° ${spot.lat >= 0 ? 'N' : 'S'}`;
+  const lonStr = `${Math.abs(spot.lon).toFixed(4)}° ${spot.lon >= 0 ? 'E' : 'W'}`;
+
+  el.innerHTML = `
+    <div class="spot-inspector-head">
+      <h4 class="spot-inspector-title">${spot.headline}</h4>
+      <span class="spot-coords">${latStr}, ${lonStr}</span>
+    </div>
+    ${
+      spot.tags.length > 0
+        ? `<div class="spot-tags">${spot.tags.map((t) => `<span class="spot-tag">${t}</span>`).join('')}</div>`
+        : ''
+    }
+    <p class="spot-explain">${spot.explanation}</p>
+    <div class="spot-match-grid">
+      <div class="spot-match-pill strong">
+        <strong>${spot.strongPct.toFixed(1)}% (~${formatAreaHuman(spot.strongKm2, currentLang)})</strong>
+        <span>${isHi ? `सटीक समान क्षेत्र (${spot.strongCount}/${spot.totalCells} खंड)` : `Strong match (${spot.strongCount}/${spot.totalCells} cells)`}</span>
+      </div>
+      <div class="spot-match-pill">
+        <strong>${spot.moderatePct.toFixed(1)}% (~${formatAreaHuman(spot.moderateKm2, currentLang)})</strong>
+        <span>${isHi ? `आंशिक मिलान (${spot.moderateCount} खंड)` : `Moderate match (${spot.moderateCount} cells)`}</span>
+      </div>
+      <div class="spot-match-pill">
+        <strong>${((spot.differentCount / Math.max(1, spot.totalCells)) * 100).toFixed(1)}%</strong>
+        <span>${isHi ? `अलग भूमि प्रकार (${spot.differentCount} खंड)` : `Different ground (${spot.differentCount} cells)`}</span>
+      </div>
+    </div>
+    ${
+      spot.topTraits.length > 0
+        ? `
+      <div class="spot-traits-title">${isHi ? 'यह स्थान बाकी क्षेत्र से किन भौतिक संकेतों में अलग है' : 'Why These Places Match — Top Physical Traits vs Area Average'}</div>
+      ${spot.topTraits
+        .map(
+          (tr) => `
+        <div class="spot-trait-row">
+          <div class="spot-trait-meta">
+            <strong>${tr.alias}</strong>
+            <span style="color:var(--muted);">${tr.directionLabel}</span>
+          </div>
+          <div class="spot-trait-bar-bg">
+            <div class="spot-trait-bar-fill ${tr.isHigh ? '' : 'low'}" style="width:${tr.barPct}%;"></div>
+          </div>
+        </div>
+      `,
+        )
+        .join('')}
+    `
+        : ''
+    }
+    <div class="spot-actions">
+      <a class="btn btn-primary" style="padding:6px 11px; font-size:12.5px; text-decoration:none;" href="${spot.googleMapsUrl}" target="_blank" rel="noopener">
+        ${isHi ? 'असली तस्वीर Google Maps सैटेलाइट पर देखें ↗' : 'Verify Exact Spot on Google Maps (Satellite) ↗'}
+      </a>
+      <a class="btn" style="padding:6px 11px; font-size:12.5px; text-decoration:none;" href="${spot.osmUrl}" target="_blank" rel="noopener">
+        ${isHi ? 'OpenStreetMap पर खोलें ↗' : 'Open in OpenStreetMap ↗'}
+      </a>
+      ${
+        !viewingSim
+          ? `<button type="button" id="btn-spot-show-sim" class="btn" style="padding:6px 11px; font-size:12.5px;">${isHi ? 'नक्शे पर समान क्षेत्र हाइलाइट करें' : 'Highlight Matching Places on Map'}</button>`
+          : wbBasemapStyle === 'none'
+            ? `<button type="button" id="btn-spot-show-sat" class="btn" style="padding:6px 11px; font-size:12.5px;">${isHi ? 'नीचे सैटेलाइट फ़ोटो चालू करें' : 'Show Satellite Photo Underneath'}</button>`
+            : ''
+      }
+    </div>
+  `;
+
+  document.getElementById('btn-spot-show-sim')?.addEventListener('click', () => {
+    const sel = document.getElementById('sel-preview-band') as HTMLSelectElement | null;
+    if (sel) {
+      sel.value = 'similarity';
+      drawWorkbenchPreview();
+      renderSpotInspectorCard();
+    }
+  });
+  document.getElementById('btn-spot-show-sat')?.addEventListener('click', () => {
+    wbBasemapStyle = 'satellite';
+    document.querySelectorAll<HTMLButtonElement>('.basemap-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.basemap === 'satellite');
+    });
+    void ensureWorkbenchBasemapAndRedraw();
+    renderSpotInspectorCard();
+  });
+}
+
+async function ensureWorkbenchBasemapAndRedraw(): Promise<void> {
+  if (wbState.mode !== 'grid') return;
+  const canvas = document.getElementById('cv-wb-preview') as HTMLCanvasElement | null;
+  if (!canvas) return;
+  if (wbBasemapStyle === 'none') {
+    wbBasemapCanvas = null;
+    wbBasemapKey = '';
+    drawWorkbenchPreview();
+    return;
+  }
+  const key = `${wbBasemapStyle}:${wbState.bbox.map((v) => v.toFixed(4)).join(',')}:${canvas.width}x${canvas.height}`;
+  if (wbBasemapKey === key && wbBasemapCanvas) {
+    drawWorkbenchPreview();
+    return;
+  }
+  drawWorkbenchPreview();
+  const bmp = await getBasemapCanvasForBbox(wbState.bbox, wbBasemapStyle, canvas.width, canvas.height);
+  // Guard against stale async finish after user switched region/style
+  const latestKey = `${wbBasemapStyle}:${wbState.bbox.map((v) => v.toFixed(4)).join(',')}:${canvas.width}x${canvas.height}`;
+  if (latestKey === key) {
+    wbBasemapKey = key;
+    wbBasemapCanvas = bmp;
+    drawWorkbenchPreview();
+  }
+}
+
 function drawWorkbenchPreview(): void {
   const canvas = document.getElementById('cv-wb-preview') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
   const sel = document.getElementById('sel-preview-band') as HTMLSelectElement;
   const legendEl = document.getElementById('wb-legend')!;
+  const toolbarEl = document.getElementById('wb-map-toolbar');
   const W = canvas.width;
   const H = canvas.height;
   ctx.clearRect(0, 0, W, H);
@@ -1556,33 +1723,103 @@ function drawWorkbenchPreview(): void {
   ctx.fillRect(0, 0, W, H);
   legendEl.innerHTML = '';
 
+  if (toolbarEl) {
+    toolbarEl.style.display = wbState.mode === 'grid' ? 'flex' : 'none';
+  }
+
   if (wbState.mode === 'grid') {
     const choice = sel.value;
     const cellW = W / wbState.width;
     const cellH = H / wbState.height;
+    const hasBasemap = wbBasemapStyle !== 'none' && wbBasemapCanvas !== null;
+    if (hasBasemap && wbBasemapCanvas) {
+      ctx.drawImage(wbBasemapCanvas, 0, 0, W, H);
+    }
+    const alpha = hasBasemap ? wbOverlayOpacity : 1.0;
+    const pack = getPack(currentLang);
+
+    const drawPinAndMapFrame = () => {
+      // Draw crisp crosshair pin on clicked location
+      if (wbState.queryPixelIdx !== undefined) {
+        const qr = Math.floor(wbState.queryPixelIdx / wbState.width);
+        const qc = wbState.queryPixelIdx % wbState.width;
+        const cx = (qc + 0.5) * cellW;
+        const cy = (qr + 0.5) * cellH;
+        ctx.save();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(qc * cellW, qr * cellH, cellW, cellH);
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(qc * cellW, qr * cellH, cellW, cellH);
+        // Crosshair ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(7, cellW * 0.45), 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3.2;
+        ctx.stroke();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Geographic bbox & compass pill at bottom-left for instant human spatial grounding
+      const [minLon, minLat, maxLon, maxLat] = wbState.bbox;
+      const latKm = Math.abs(maxLat - minLat) * 111.1;
+      const badgeTxt = `N↑  ${latKm.toFixed(1)} km block · ${minLat.toFixed(2)}°–${maxLat.toFixed(2)}°N, ${minLon.toFixed(2)}°–${maxLon.toFixed(2)}°E`;
+      ctx.save();
+      ctx.font = '600 10.5px "Noto Sans Devanagari", system-ui, sans-serif';
+      const tw = Math.min(W - 16, ctx.measureText(badgeTxt).width + 14);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillRect(8, H - 25, tw, 19);
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'left';
+      ctx.fillText(badgeTxt, 14, H - 12, W - 26);
+      ctx.restore();
+    };
 
     if (choice === 'similarity' && wbState.similarityScores) {
       for (let r = 0; r < wbState.height; r++) {
         for (let c = 0; c < wbState.width; c++) {
           const idx = r * wbState.width + c;
-          const v = (wbState.similarityScores[idx] + 1) / 2;
-          const [rr, gg, bb] = colorRampTealAmber(v);
-          ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
-          ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
+          const s = wbState.similarityScores[idx]; // standardized cosine in [-1, 1]
+          if (hasBasemap) {
+            // Over real satellite/streets: fade different areas back so matching land pops cleanly!
+            if (s >= 0.70) {
+              const boost = Math.min(1, 0.55 + ((s - 0.70) / 0.30) * 0.45);
+              ctx.fillStyle = `rgba(13, 148, 136, ${(alpha * boost).toFixed(3)})`;
+              ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
+              ctx.strokeStyle = `rgba(204, 251, 241, ${(alpha * 0.65).toFixed(3)})`;
+              ctx.lineWidth = 0.8;
+              ctx.strokeRect(c * cellW + 0.4, r * cellH + 0.4, cellW - 0.8, cellH - 0.8);
+            } else if (s >= 0.35) {
+              ctx.fillStyle = `rgba(45, 212, 191, ${(alpha * 0.35).toFixed(3)})`;
+              ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
+            } else {
+              ctx.fillStyle = `rgba(15, 23, 42, ${(alpha * 0.14).toFixed(3)})`;
+              ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
+            }
+          } else {
+            const v = Math.max(0, Math.min(1, (s + 0.25) / 1.25));
+            const [rr, gg, bb] = colorRampTealAmber(v);
+            ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+            ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
+            if (s >= 0.70) {
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+              ctx.lineWidth = 0.7;
+              ctx.strokeRect(c * cellW + 0.4, r * cellH + 0.4, cellW - 0.8, cellH - 0.8);
+            }
+          }
         }
       }
-      if (wbState.queryPixelIdx !== undefined) {
-        const qr = Math.floor(wbState.queryPixelIdx / wbState.width);
-        const qc = wbState.queryPixelIdx % wbState.width;
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(qc * cellW, qr * cellH, cellW, cellH);
-      }
-      legendEl.textContent = 'Cosine similarity to double-clicked pixel (red box = query pixel; darker teal = closer physical/embedding match).';
+      drawPinAndMapFrame();
+      legendEl.textContent = pack.t2SimLegend;
       return;
     }
 
     if (choice === 'kmeans' && wbState.kmeansClusters) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
       for (let r = 0; r < wbState.height; r++) {
         for (let c = 0; c < wbState.width; c++) {
           const cid = wbState.kmeansClusters[r * wbState.width + c];
@@ -1590,11 +1827,15 @@ function drawWorkbenchPreview(): void {
           ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
         }
       }
-      legendEl.textContent = 'Seeded K-means auto-clusters (seed = 42, 4 unsupervised habitat/surface clusters computed locally).';
+      ctx.restore();
+      drawPinAndMapFrame();
+      legendEl.textContent = pack.t2KmeansLegend;
       return;
     }
 
     if (choice === 'pred' && wbState.predictedLabelsGrid && wbState.classPalette) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
       for (let r = 0; r < wbState.height; r++) {
         for (let c = 0; c < wbState.width; c++) {
           const cls = wbState.predictedLabelsGrid[r * wbState.width + c];
@@ -1602,6 +1843,8 @@ function drawWorkbenchPreview(): void {
           ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
         }
       }
+      ctx.restore();
+      drawPinAndMapFrame();
       Object.entries(wbState.classPalette).forEach(([cls, color]) => {
         const item = document.createElement('span');
         item.className = 'legend-item';
@@ -1620,6 +1863,8 @@ function drawWorkbenchPreview(): void {
       if (band[i] > hi) hi = band[i];
     }
     const span = hi - lo > 1e-6 ? hi - lo : 1.0;
+    ctx.save();
+    ctx.globalAlpha = alpha;
     for (let r = 0; r < wbState.height; r++) {
       for (let c = 0; c < wbState.width; c++) {
         const v = (band[r * wbState.width + c] - lo) / span;
@@ -1628,10 +1873,10 @@ function drawWorkbenchPreview(): void {
         ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
       }
     }
+    ctx.restore();
+    drawPinAndMapFrame();
     const rawCode = wbState.bandNames[bIdx] ?? 'band';
-    const friendlyBand = getChannelAlias(rawCode, currentLang);
-    legendEl.textContent = `${formatBandDropdownLabel(rawCode, currentLang, bIdx + 1)}: min = ${lo.toFixed(3)}, max = ${hi.toFixed(3)} · ${getPack(currentLang).t2TapHint}`;
-    void friendlyBand;
+    legendEl.textContent = `${formatBandDropdownLabel(rawCode, currentLang, bIdx + 1)}: min = ${lo.toFixed(3)}, max = ${hi.toFixed(3)} · ${pack.t2TapHint}`;
     return;
   }
 
@@ -1759,6 +2004,10 @@ function renderWorkbenchResults(auditHtml: string): void {
     selPreview.value = prevChoice;
   }
   drawWorkbenchPreview();
+  renderSpotInspectorCard();
+  if (wbState.mode === 'grid') {
+    void ensureWorkbenchBasemapAndRedraw();
+  }
 
   const sample = wbState.rows.slice(0, 12);
   const col0Name = wbState.bandNames[0] ? getChannelAlias(wbState.bandNames[0], currentLang) : 'Layer 1';
@@ -1895,9 +2144,31 @@ function initWorkbenchTab(): void {
   const statusEl = document.getElementById('wb-status')!;
   const selCred = document.getElementById('sel-cred-mode') as HTMLSelectElement;
   const selPreview = document.getElementById('sel-preview-band') as HTMLSelectElement;
-  selPreview.addEventListener('change', drawWorkbenchPreview);
+  selPreview.addEventListener('change', () => {
+    drawWorkbenchPreview();
+    renderSpotInspectorCard();
+  });
   selCred.addEventListener('change', updatePolicyBannerUI);
   updatePolicyBannerUI();
+
+  // Basemap switcher & overlay opacity slider
+  document.querySelectorAll<HTMLButtonElement>('.basemap-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      wbBasemapStyle = (btn.dataset.basemap as BasemapStyle) || 'satellite';
+      document.querySelectorAll<HTMLButtonElement>('.basemap-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      void ensureWorkbenchBasemapAndRedraw();
+      renderSpotInspectorCard();
+    });
+  });
+  const slOpacity = document.getElementById('sl-wb-opacity') as HTMLInputElement | null;
+  const valOpacity = document.getElementById('val-wb-opacity');
+  slOpacity?.addEventListener('input', () => {
+    wbOverlayOpacity = Number(slOpacity.value) / 100;
+    if (valOpacity) valOpacity.textContent = `${slOpacity.value}%`;
+    drawWorkbenchPreview();
+  });
 
   document.querySelectorAll<HTMLButtonElement>('.region-preset').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1917,9 +2188,10 @@ function initWorkbenchTab(): void {
     statusEl.textContent = 'Cleared all personal tokens from browser RAM.';
   });
 
-  // Double-click (desktop) or single-tap (phone/touchscreen) cosine similarity search
+  // Single-click / tap (and double-click) anywhere on the map to inspect ground signature & matching places
   const cvPreview = document.getElementById('cv-wb-preview') as HTMLCanvasElement;
-  const runSimilarityAtClientPoint = (clientX: number, clientY: number) => {
+  const hoverStrip = document.getElementById('wb-hover-strip');
+  const inspectSpotAtClientPoint = (clientX: number, clientY: number, switchToSimilarity = true) => {
     if (wbState.mode !== 'grid' || wbState.rows.length === 0) return;
     const rect = cvPreview.getBoundingClientRect();
     const x = ((clientX - rect.left) / rect.width) * wbState.width;
@@ -1928,20 +2200,34 @@ function initWorkbenchTab(): void {
     const r = Math.max(0, Math.min(wbState.height - 1, Math.floor(y)));
     const qIdx = r * wbState.width + c;
     wbState.queryPixelIdx = qIdx;
-    wbState.similarityScores = cosineSimilaritySearch(
+    wbState.similarityScores = standardizedCosineSimilarity(
       wbState.rows.map((row) => row.features),
       qIdx,
     );
     renderWorkbenchResults(document.getElementById('wb-audit-box')!.innerHTML);
-    (document.getElementById('sel-preview-band') as HTMLSelectElement).value = 'similarity';
-    drawWorkbenchPreview();
-  };
-  cvPreview.addEventListener('dblclick', (ev) => runSimilarityAtClientPoint(ev.clientX, ev.clientY));
-  cvPreview.addEventListener('click', (ev) => {
-    const isCoarseTouch = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
-    if (isCoarseTouch) {
-      runSimilarityAtClientPoint(ev.clientX, ev.clientY);
+    if (switchToSimilarity) {
+      (document.getElementById('sel-preview-band') as HTMLSelectElement).value = 'similarity';
+      drawWorkbenchPreview();
+      renderSpotInspectorCard();
     }
+  };
+  cvPreview.addEventListener('click', (ev) => inspectSpotAtClientPoint(ev.clientX, ev.clientY, true));
+  cvPreview.addEventListener('dblclick', (ev) => inspectSpotAtClientPoint(ev.clientX, ev.clientY, true));
+  cvPreview.addEventListener('mousemove', (ev) => {
+    if (!hoverStrip || wbState.mode !== 'grid' || wbState.rows.length === 0) return;
+    const rect = cvPreview.getBoundingClientRect();
+    const c = Math.max(0, Math.min(wbState.width - 1, Math.floor(((ev.clientX - rect.left) / rect.width) * wbState.width)));
+    const r = Math.max(0, Math.min(wbState.height - 1, Math.floor(((ev.clientY - rect.top) / rect.height) * wbState.height)));
+    const rowObj = wbState.rows[r * wbState.width + c];
+    if (!rowObj) return;
+    const predBit = rowObj.predicted ? ` · ${rowObj.predicted}` : '';
+    hoverStrip.textContent =
+      currentLang === 'hi'
+        ? `स्थान: ${rowObj.lat.toFixed(4)}° N, ${rowObj.lon.toFixed(4)}° E${predBit} — पूरा विवरण व समान क्षेत्र देखने के लिए क्लिक करें`
+        : `Location: ${rowObj.lat.toFixed(4)}° N, ${rowObj.lon.toFixed(4)}° E${predBit} — Click to inspect ground traits & highlight matching places`;
+  });
+  cvPreview.addEventListener('mouseleave', () => {
+    if (hoverStrip) hoverStrip.textContent = '';
   });
 
   // Seeded K-Means button
@@ -2258,8 +2544,8 @@ function initWorkbenchTab(): void {
       classPalette: palette,
       predictedLabelsGrid: predictedGrid,
     };
-    statusEl.textContent = 'Computed exact NISAR_Stats_12D over 576 pixels x 6 monsoon passes locally. Double-click any pixel on the map to run cosine similarity search, or download Float32 GeoTIFF for QGIS.';
-    renderWorkbenchResults('Exact client-side <code>NISAR_Stats_12D</code> computation matching Python within <code>1e-6</code>. Double-click any pixel on the preview map for instant similarity search!');
+    statusEl.textContent = 'Computed exact NISAR_Stats_12D over 576 cells × 6 monsoon passes locally. Click or tap any spot on the satellite map below to see what is on the ground there, why it stands out, and highlight all matching places.';
+    renderWorkbenchResults('Exact client-side <code>NISAR_Stats_12D</code> computation matching Python within <code>1e-6</code>. Click or tap any spot on the map to open the Spot Inspector and verify the exact pin on Google Maps Satellite!');
   });
 
   // Custom Local File Pipeline

@@ -793,6 +793,12 @@ main {
   gap: 18px;
 }
 
+.grid-2 > *,
+.grid-3 > *,
+.grid-4 > * {
+  min-width: 0;
+}
+
 .letter-layout-grid {
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
 }
@@ -1202,6 +1208,202 @@ th {
   height: 13px;
   border-radius: 3px;
   border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+/* Tab 2 Basemap Controls & Human Spot Inspector Card */
+.wb-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin-bottom: 8px;
+}
+
+.basemap-switch {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.basemap-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.basemap-btn.active {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.opacity-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.opacity-ctrl input[type='range'] {
+  width: 96px;
+  accent-color: var(--teal);
+}
+
+.wb-hover-strip {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+  min-height: 18px;
+}
+
+.spot-inspector {
+  margin-top: 12px;
+  border: 1.5px solid #99d5cc;
+  border-left: 4px solid var(--teal);
+  border-radius: 10px;
+  background: #f8fbfa;
+  padding: 13px 15px;
+}
+
+.spot-inspector-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.spot-inspector-title {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.spot-coords {
+  font-family: var(--font-mono);
+  font-size: 11.8px;
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.spot-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+
+.spot-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--teal-soft);
+  color: #0b5d57;
+  border: 1px solid #99d5cc;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.spot-explain {
+  margin: 0 0 10px;
+  font-size: 13.2px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.spot-match-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+  gap: 8px;
+  margin-bottom: 11px;
+}
+
+.spot-match-pill {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.spot-match-pill strong {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.spot-match-pill.strong {
+  border-color: #14b8a6;
+  background: #ecfdf5;
+}
+
+.spot-match-pill.strong strong {
+  color: var(--teal);
+}
+
+.spot-match-pill span {
+  font-size: 11.3px;
+  color: var(--muted);
+}
+
+.spot-traits-title {
+  font-size: 11.6px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 4px 0 7px;
+}
+
+.spot-trait-row {
+  margin-bottom: 7px;
+}
+
+.spot-trait-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 12.4px;
+  margin-bottom: 3px;
+}
+
+.spot-trait-bar-bg {
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.spot-trait-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--teal);
+}
+
+.spot-trait-bar-fill.low {
+  background: #d97706;
+}
+
+.spot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .status-msg {

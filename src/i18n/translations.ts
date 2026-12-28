@@ -165,6 +165,14 @@ export interface TranslationPack {
   t2PreviewScatterReg: string;
   t2PreviewScatterFeat: string;
   t2TapHint: string;
+  t2BasemapSat: string;
+  t2BasemapStreets: string;
+  t2BasemapNone: string;
+  t2OpacityLabel: string;
+  t2SpotPromptTitle: string;
+  t2SpotPromptBody: string;
+  t2SimLegend: string;
+  t2KmeansLegend: string;
   // Tab 3 Interactive Tutorial & Marimo Lab
   t3Title: string;
   t3Lead: string;
@@ -421,7 +429,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     t2CatalogTitle: 'Community Contributed Regions Catalog',
     t2CatalogLead: 'Full exported GeoTIFF (.tif), .safetensors, CSV, and GeoJSON files stay on your device. Shared < 1.5 MB .geoplugin.json summary manifests and audit metrics are saved in Cloudflare D1, while verified multi-site benchmark shards are archived on Zenodo.',
     t2BtnRefreshCatalog: 'Refresh Catalog',
-    t2MapSimTitle: 'Interactive Map & Double-Click Similarity Search',
+    t2MapSimTitle: 'Interactive Map — Click Any Spot to Inspect & Find Matching Places',
     t2AuditTitle: 'Bounds Audit, Stream Log & Sample Rows',
     t2ResultsTitle: 'Results',
     t2BtnDlTif: 'Download Float32 GeoTIFF (.tif for QGIS)',
@@ -430,12 +438,20 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     t2BtnDlCsv: 'Download Features & Predictions (.csv)',
     t2BtnDlGeojson: 'Download GeoJSON (.geojson)',
     t2BtnKmeans: 'Auto-Cluster (Seeded K-Means)',
-    t2PreviewSimilarity: 'Find Similar Places Map (Tap or Double-Click Any Pixel)',
+    t2PreviewSimilarity: 'Matching Places Map (Click Any Spot to Inspect)',
     t2PreviewKmeans: '4 Automatic Land-Type Zones (Unsupervised K-Means)',
     t2PreviewPred: 'Predicted Land-Cover Map (Local Linear Model)',
     t2PreviewScatterReg: 'Real Ground Sensor vs Local Model Prediction',
     t2PreviewScatterFeat: 'Physical Layer Comparison Scatter Plot',
-    t2TapHint: 'Tap (phone) or double-click (desktop) any square on the map to highlight all physically similar places.',
+    t2TapHint: 'Click or tap any spot on the map to see what is on the ground there and highlight all matching places.',
+    t2BasemapSat: 'Satellite Photo',
+    t2BasemapStreets: 'Streets & Villages',
+    t2BasemapNone: 'Data Only',
+    t2OpacityLabel: 'Overlay Opacity',
+    t2SpotPromptTitle: 'Click or tap any spot on the map above',
+    t2SpotPromptBody: 'See what physical traits sit on the ground there (wet soil, crops, forest, hills, roads), what share of this 11 km area matches it, and open the exact pin on Google Maps Satellite to check with your own eyes.',
+    t2SimLegend: 'Red crosshair = clicked spot · Bright teal = strong physical match (≥70%) · Soft teal = moderate match (35–70%) · Transparent = different ground.',
+    t2KmeansLegend: '4 unsupervised land-type zones grouped automatically on your device CPU (Seeded K-Means). Click any spot to inspect its traits.',
     t3Title: 'Interactive Step-by-Step Tutorial & Marimo Embedding Lab (Pyodide WASM)',
     t3Lead: 'Built with marimo and compiled to WebAssembly with automatic startup and autorun enabled (no manual play button needed). Follow the 6-step interactive tutorial with animations and intuition checks, or filter the physical and road numbers added to frozen TESSERA v2.0 and brush-select clusters live.',
     t3CopyScenarioBtn: 'Copy Lesson / Scenario Link',
@@ -795,7 +811,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     t2CatalogTitle: 'सामुदायिक योगदान क्षेत्रों का कैटलॉग',
     t2CatalogLead: 'बड़ी GeoTIFF (.tif), .safetensors, CSV और GeoJSON फ़ाइलें आपके डिवाइस पर ही रहती हैं। साझा किए गए < 1.5 MB .geoplugin.json सारांश Cloudflare D1 में सहेजे जाते हैं, और सत्यापित मल्टी-साइट डेटासेट Zenodo पर संग्रहीत हैं।',
     t2BtnRefreshCatalog: 'कैटलॉग ताज़ा करें',
-    t2MapSimTitle: 'इंटरैक्टिव मानचित्र और डबल-क्लिक समानता खोज',
+    t2MapSimTitle: 'इंटरैक्टिव मानचित्र — किसी भी स्थान पर क्लिक करें और उसका विवरण व समान क्षेत्र देखें',
     t2AuditTitle: 'सीमा ऑडिट, स्ट्रीम लॉग और नमूना पंक्तियाँ',
     t2ResultsTitle: 'परिणाम',
     t2BtnDlTif: 'Float32 GeoTIFF डाउनलोड करें (.tif, QGIS हेतु)',
@@ -804,12 +820,20 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     t2BtnDlCsv: 'फ़ीचर और पूर्वानुमान डाउनलोड करें (.csv)',
     t2BtnDlGeojson: 'GeoJSON डाउनलोड करें (.geojson)',
     t2BtnKmeans: 'ऑटो-क्लस्टर (Seeded K-Means)',
-    t2PreviewSimilarity: 'समान क्षेत्र खोज मानचित्र (किसी भी पिक्सेल पर टैप या डबल-क्लिक करें)',
+    t2PreviewSimilarity: 'समान क्षेत्र खोज मानचित्र (किसी भी स्थान पर क्लिक करें)',
     t2PreviewKmeans: '4 स्वचालित भूमि-प्रकार क्षेत्र (K-Means क्लस्टर)',
     t2PreviewPred: 'अनुमानित भूमि-आवरण मानचित्र (लोकल रैखिक मॉडल)',
     t2PreviewScatterReg: 'वास्तविक ज़मीनी सेंसर बनाम लोकल मॉडल अनुमान',
     t2PreviewScatterFeat: 'भौतिक परतों की तुलना चार्ट',
-    t2TapHint: 'समान भौतिक क्षेत्र तुरंत देखने के लिए नक्शे के किसी भी वर्ग पर टैप (फ़ोन) या डबल-क्लिक (कंप्यूटर) करें।',
+    t2TapHint: 'नक्शे पर किसी भी जगह क्लिक या टैप करें — वहाँ की ज़मीनी स्थिति और सभी मिलते-जुलते क्षेत्र तुरंत दिखेंगे।',
+    t2BasemapSat: 'सैटेलाइट फ़ोटो',
+    t2BasemapStreets: 'सड़कें और गाँव',
+    t2BasemapNone: 'केवल डेटा',
+    t2OpacityLabel: 'परत पारदर्शिता',
+    t2SpotPromptTitle: 'ऊपर नक्शे पर किसी भी खेत, नदी, सड़क या जंगल पर क्लिक / टैप करें',
+    t2SpotPromptBody: 'तुरंत जानें कि उस जगह की ज़मीन कैसी है (गीली मिट्टी, फ़सल, जंगल, ढलान या बस्ती), इस पूरे खंड का कितना क्षेत्रफल उससे मेल खाता है, और असली तस्वीर देखने के लिए ठीक वही स्थान Google Maps सैटेलाइट पर खोलें।',
+    t2SimLegend: 'लाल निशान = चुना गया स्थान · गहरा हरा-नीला = सटीक समान क्षेत्र (≥70%) · हल्का हरा = आंशिक मिलान (35–70%) · पारदर्शी = अलग प्रकार की ज़मीन।',
+    t2KmeansLegend: 'आपके कंप्यूटर CPU पर स्वचालित रूप से बने 4 भूमि-प्रकार क्षेत्र (K-Means)। किसी भी स्थान का विवरण देखने के लिए उस पर क्लिक करें।',
     t3Title: 'चरण-दर-चरण इंटरैक्टिव ट्यूटोरियल और Marimo एम्बेडिंग लैब (Pyodide WASM)',
     t3Lead: 'Marimo और WebAssembly से निर्मित — खुलते ही अपने-आप चलता है (कोई प्ले बटन दबाने की ज़रूरत नहीं)। एनिमेशन और छोटे अभ्यास प्रश्नों के साथ 6 चरणों में पूरा शोध समझें, या TESSERA v2.0 में जोड़े गए भौतिक व सड़क अंकों को लाइव फ़िल्टर करें।',
     t3CopyScenarioBtn: 'पाठ / परिदृश्य लिंक कॉपी करें',

@@ -11,6 +11,11 @@ import {
   formatPrimaryOutcome,
   getChannelAlias,
 } from '../src/i18n/channelAliases';
+import {
+  analyzeSelectedSpot,
+  computeAreaKm2FromBbox,
+  standardizedCosineSimilarity,
+} from '../src/workbench/spotInspector';
 
 function collectStrings(obj: unknown, out: string[] = []): string[] {
   if (typeof obj === 'string') {
@@ -120,5 +125,57 @@ describe('UTF-8 NFC Hindi compliance, tone, and bilingual human aliases', () => 
     const h2Fmt = formatPrimaryOutcome('uscrn_rmse_sidecar_vs_stats_given_gcov_tessera', 'LOSS_HOLM', 'en');
     expect(h2Fmt.pillClass).toBe('pill-ok');
     expect(h2Fmt.label).toContain('12 Plain Stats Won');
+  });
+
+  it('produces human-readable bilingual Spot Inspector reports with real km² area and Google Maps verification links', () => {
+    const bbox: [number, number, number, number] = [85.80, 20.30, 85.90, 20.40];
+    const area = computeAreaKm2FromBbox(bbox);
+    expect(area).toBeGreaterThan(100);
+    expect(area).toBeLessThan(135);
+
+    const bandNames = ['slope_deg_norm', 'twi_proxy_norm', 'lband_co_db_n_mean', 'lband_rvi_l_mean'];
+    const rows = Array.from({ length: 16 }, (_, i) => {
+      const isWet = i < 4;
+      return {
+        lon: 85.81 + (i % 4) * 0.02,
+        lat: 20.39 - Math.floor(i / 4) * 0.02,
+        features: isWet ? [0.05, 0.95, 0.90, 0.80] : [0.80, 0.10, 0.15, 0.20],
+      };
+    });
+    const sims = standardizedCosineSimilarity(rows.map((r) => r.features), 0);
+    expect(sims[0]).toBeCloseTo(1.0, 5);
+    expect(sims[1]).toBeGreaterThan(0.95);
+    expect(sims[15]).toBeLessThan(-0.5);
+
+    const reportEn = analyzeSelectedSpot({
+      queryIdx: 0,
+      width: 4,
+      height: 4,
+      bbox,
+      bandNames,
+      rows,
+      similarityScores: sims,
+      lang: 'en',
+    });
+    expect(reportEn.strongCount).toBe(4);
+    expect(reportEn.strongPct).toBeCloseTo(25.0, 1);
+    expect(reportEn.googleMapsUrl).toContain('google.com/maps');
+    expect(reportEn.osmUrl).toContain('openstreetmap.org');
+    expect(reportEn.topTraits.length).toBe(4);
+    expect(reportEn.topTraits[0].alias).not.toContain('_');
+
+    const reportHi = analyzeSelectedSpot({
+      queryIdx: 0,
+      width: 4,
+      height: 4,
+      bbox,
+      bandNames,
+      rows,
+      similarityScores: sims,
+      lang: 'hi',
+    });
+    expect(reportHi.headline).toBe(reportHi.headline.normalize('NFC'));
+    expect(reportHi.explanation).toBe(reportHi.explanation.normalize('NFC'));
+    expect(reportHi.strongCount).toBe(4);
   });
 });
