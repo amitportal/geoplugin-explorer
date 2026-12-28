@@ -115,6 +115,11 @@ describe('GeoPlugin Explorer Deep-Link Routing & Marimo WASM URLs', () => {
     expect(iframeUrl).toContain('view-as=present');
     expect(iframeUrl).toContain('lesson=3');
     expect(iframeUrl).toContain('scenario=thermal_icc');
+
+    const hiRoute = parseExplorerRoute('#tab=marimo&lesson=1&scenario=monsoon_0s2&lang=hi');
+    expect(hiRoute.lang).toBe('hi');
+    expect(serializeExplorerHash(hiRoute)).toContain('lang=hi');
+    expect(buildMarimoIframeSrc(hiRoute)).toContain('lang=hi');
   });
 
   it('exports Marimo WASM index.html with auto_instantiate=true and on_cell_change=autorun so cells run by default', () => {

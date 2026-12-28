@@ -38,6 +38,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK_PATH = REPO_ROOT / "notebooks" / "explore_geoplugin_embeddings.py"
 PUB_MEDIA_DIR = REPO_ROOT / "public" / "media"
 NB_MEDIA_DIR = REPO_ROOT / "notebooks" / "public" / "media"
+PUB_FONTS_DIR = REPO_ROOT / "public" / "fonts"
+NB_FONTS_DIR = REPO_ROOT / "notebooks" / "public" / "fonts"
 OUT_DIR = REPO_ROOT / "public" / "marimo-explorer"
 
 
@@ -54,6 +56,11 @@ def _sync_media_to_notebook_public() -> int:
             if src.is_file() and src.suffix.lower() in {".png", ".gif", ".svg", ".webp"}:
                 shutil.copy2(src, NB_MEDIA_DIR / src.name)
                 copied += 1
+    if PUB_FONTS_DIR.is_dir():
+        NB_FONTS_DIR.mkdir(parents=True, exist_ok=True)
+        for src in sorted(PUB_FONTS_DIR.iterdir()):
+            if src.is_file() and src.suffix.lower() in {".woff2", ".txt"}:
+                shutil.copy2(src, NB_FONTS_DIR / src.name)
     return copied
 
 
@@ -98,7 +105,40 @@ def _enable_autorun_in_wasm_html(index_html: Path) -> None:
     patched_mount_json = json.dumps(mount_obj)
     raw = raw[:json_start] + patched_mount_json + raw[json_end:]
 
-    # 3. Verification guard: zero auto_instantiate: false anywhere in exported HTML
+    # 3. Inject self-hosted Devanagari webfont + responsive mobile chart CSS
+    if "geoplugin-devanagari-font" not in raw:
+        font_snippet = (
+            '    <link rel="preload" href="./public/fonts/NotoSansDevanagari-devanagari.woff2" as="font" type="font/woff2" crossorigin />\n'
+            '    <link rel="preconnect" href="https://fonts.googleapis.com" />\n'
+            '    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n'
+            '    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" />\n'
+            '    <style id="geoplugin-devanagari-font">\n'
+            '      @font-face {\n'
+            '        font-family: "Noto Sans Devanagari";\n'
+            '        font-style: normal;\n'
+            '        font-weight: 100 900;\n'
+            '        font-display: block;\n'
+            '        src: url("./public/fonts/NotoSansDevanagari-devanagari.woff2") format("woff2");\n'
+            '        unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;\n'
+            '      }\n'
+            '      :root, :host {\n'
+            '        --marimo-text-font: "Noto Sans Devanagari", "PT Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;\n'
+            '        --marimo-heading-font: "Noto Sans Devanagari", "Lora", Georgia, serif;\n'
+            '        --marimo-monospace-font: "Noto Sans Devanagari", "Fira Mono", ui-monospace, monospace;\n'
+            '        --font-sans: "Noto Sans Devanagari", "PT Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;\n'
+            '        --default-font-family: "Noto Sans Devanagari", "PT Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;\n'
+            '      }\n'
+            '      body, button, input, select, textarea { font-family: var(--marimo-text-font); }\n'
+            '      .vega-embed, .marimo-output { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }\n'
+            '      .vega-embed canvas, .vega-embed svg { max-width: 100%; height: auto; }\n'
+            '    </style>\n'
+            '  </head>'
+        )
+        if "</head>" not in raw:
+            raise RuntimeError("Could not locate </head> in exported Marimo index.html")
+        raw = raw.replace("</head>", font_snippet, 1)
+
+    # 4. Verification guard: zero auto_instantiate: false anywhere in exported HTML
     if '"auto_instantiate": false' in raw or "&quot;auto_instantiate&quot;: false" in raw:
         raise RuntimeError("Verification failed: auto_instantiate: false still present in exported index.html")
 

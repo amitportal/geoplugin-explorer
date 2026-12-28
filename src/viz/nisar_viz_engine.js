@@ -498,7 +498,7 @@ export function create3DTileBoundaryStackSim(canvas, getState) {
       ctx.fillRect(bx, by, tw, 20);
       ctx.strokeRect(bx, by, tw, 20);
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 10.5px system-ui, sans-serif';
+      ctx.font = 'bold 10.5px "Noto Sans Devanagari", system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText(labelText, bx + 8, by + 13.5);
     };
@@ -512,7 +512,7 @@ export function create3DTileBoundaryStackSim(canvas, getState) {
         return `hsla(${hue}, 58%, 36%, 0.88)`;
       },
       'rgba(147, 197, 253, 0.45)',
-      'Frozen TESSERA v2.0 (128-D, 10 m UTM)',
+      'Frozen TESSERA 10 m Base Map (128 numbers)',
     );
 
     let layerLevel = 1;
@@ -528,7 +528,7 @@ export function create3DTileBoundaryStackSim(canvas, getState) {
           return `rgba(${rr},${gg},${bb},0.84)`;
         },
         'rgba(110, 231, 183, 0.5)',
-        'Terrain_Morph_8D (30 m GLO-30, ICC=0.16)',
+        '30 m Hill Slope & Drainage (ICC 0.16)',
       );
       layerLevel += 1;
     }
@@ -545,7 +545,7 @@ export function create3DTileBoundaryStackSim(canvas, getState) {
             : 'rgba(20, 184, 166, 0.28)';
         },
         'rgba(45, 212, 191, 0.65)',
-        'NISAR_Stats_12D + ALOS L-Band (24.2 cm)',
+        '24.2 cm L-Band Radar (NISAR & ALOS)',
       );
       layerLevel += 1;
     }
@@ -563,7 +563,7 @@ export function create3DTileBoundaryStackSim(canvas, getState) {
           return 'rgba(245, 158, 11, 0.62)';
         },
         'rgba(251, 191, 36, 0.68)',
-        iccProjected ? 'Landsat_Thermal_10D (ICC-Projected Local Cooling)' : 'Landsat_Thermal_10D (Unprojected Kelvin Shortcut)',
+        iccProjected ? 'Landsat Thermal — Local Cooling (Centred)' : 'Landsat Thermal — Raw Regional Heat',
       );
       layerLevel += 1;
     }
@@ -577,7 +577,7 @@ export function create3DTileBoundaryStackSim(canvas, getState) {
           return isRoad ? 'rgba(167, 139, 250, 0.90)' : 'rgba(139, 92, 246, 0.12)';
         },
         'rgba(196, 181, 253, 0.55)',
-        'Traffic_Activity_8D (OSM Roads & Rail)',
+        'OpenStreetMap Roads & Rail Corridors',
       );
       layerLevel += 1;
     }
@@ -634,9 +634,9 @@ export function create3DTileBoundaryStackSim(canvas, getState) {
 
     // Footer hint
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = '11px system-ui, sans-serif';
+    ctx.font = '11px "Noto Sans Devanagari", system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('Drag to orbit 3D tile stack · Toggle plugins & collapse to snap onto frozen 10 m UTM grid', 12, H - 10);
+    ctx.fillText('Drag or touch to rotate 3D stack · Slide left to snap onto 10 m grid', 12, H - 10, W - 24);
 
     rafId = requestAnimationFrame(frame);
   }
@@ -791,7 +791,7 @@ export function create3DEmbeddingMorphSim(canvas, getState) {
     ctx.globalAlpha = 1.0;
 
     ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.font = 'bold 11.5px system-ui, "Noto Sans Devanagari", sans-serif';
     ctx.textAlign = 'left';
     const stateDesc =
       morph < 0.05
@@ -799,15 +799,19 @@ export function create3DEmbeddingMorphSim(canvas, getState) {
         : morph > 0.95
           ? 'TESSERA v2.0 + ICC-Projected GeoPlugins (100%)'
           : `Morphing Embedding Space: ${Math.round(morph * 100)}% GeoPlugin Weight`;
-    ctx.fillText(`${regimeLabel} · ${stateDesc}`, 12, 20);
+    ctx.fillText(regimeLabel, 12, 18, W - 24);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '10.5px system-ui, "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(stateDesc, 12, 33, W - 24);
 
     const activeCount = points.filter((pt) => !pt.dimmed).length;
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '10.5px system-ui, sans-serif';
+    ctx.font = '10.5px system-ui, "Noto Sans Devanagari", sans-serif';
     ctx.fillText(
       st.footerNote || `Real verified pixels (${activeCount}/${points.length} active) · Drag to rotate 3D cloud`,
       12,
       H - 10,
+      W - 24,
     );
 
     rafId = requestAnimationFrame(frame);

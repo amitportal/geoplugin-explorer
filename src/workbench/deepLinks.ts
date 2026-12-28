@@ -11,6 +11,7 @@
 
 export type TabId = 'physics' | 'workbench' | 'marimo' | 'letter' | 'study';
 export type LensId = 'all' | 'farmer' | 'gis' | 'research';
+export type LangId = 'en' | 'hi';
 export type MarimoLessonId = '1' | '2' | '3' | '4' | '5' | '6';
 export type MarimoScenarioId =
   | 'monsoon_0s2'
@@ -25,6 +26,7 @@ export interface ExplorerRouteState {
   tab: TabId;
   section?: string;
   lens?: LensId;
+  lang?: LangId;
   // Tab 1 (3D Stack, Embedding Morph & Physics)
   regime?: 'monsoon' | 'wc' | 'jrc';
   morph?: number;
@@ -172,6 +174,9 @@ export function parseExplorerRoute(hash: string, search = ''): ExplorerRouteStat
   const lens = params.get('lens')?.toLowerCase();
   if (lens && VALID_LENSES.has(lens as LensId)) state.lens = lens as LensId;
 
+  const lang = params.get('lang')?.toLowerCase();
+  if (lang === 'en' || lang === 'hi') state.lang = lang;
+
   const regime = params.get('regime')?.toLowerCase();
   if (regime === 'monsoon' || regime === 'wc' || regime === 'jrc') state.regime = regime;
 
@@ -270,6 +275,7 @@ export function serializeExplorerHash(state: Partial<ExplorerRouteState>): strin
   p.set('tab', tab);
   if (state.section) p.set('section', state.section);
   if (state.lens && state.lens !== 'all') p.set('lens', state.lens);
+  if (state.lang && state.lang !== 'en') p.set('lang', state.lang);
 
   if (tab === 'physics') {
     if (state.regime && state.regime !== 'monsoon') p.set('regime', state.regime);
@@ -314,6 +320,7 @@ export function buildMarimoIframeSrc(state: Partial<ExplorerRouteState>, baseHre
   if (!state.showCode) {
     p.set('view-as', 'present');
   }
+  if (state.lang && state.lang !== 'en') p.set('lang', state.lang);
   if (state.lesson) p.set('lesson', state.lesson);
   if (state.scenario) p.set('scenario', state.scenario);
   if (state.mode) p.set('mode', state.mode);

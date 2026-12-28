@@ -65,11 +65,24 @@ import {
   parseExplorerRoute,
   serializeExplorerHash,
   type ExplorerRouteState,
+  type LangId,
   type LensId,
   type MarimoLessonId,
   type MarimoScenarioId,
   type TabId,
 } from './workbench/deepLinks';
+import { getPack } from './i18n/translations';
+import {
+  formatBandDropdownLabel,
+  formatPrimaryOutcome,
+  getChannelAlias,
+  getChannelHelp,
+  getPrimaryTestAlias,
+  getRecommendedModeAlias,
+  getSpatialClassAlias,
+  getStreamAlias,
+} from './i18n/channelAliases';
+import { initTourAndHelp, type TourAndHelpController } from './ui/tourAndHelp';
 
 interface SamplePixel {
   pixel_id: string;
@@ -250,9 +263,11 @@ const MARIMO_SCENARIO_LABELS: { id: MarimoScenarioId; short: string; defaultChan
 let verifiedSample: VerifiedSampleBundle | null = null;
 let studySummary: StudySummaryBundle | null = null;
 let marimoCurrentUrl = '';
+let currentLang: LangId = 'en';
 let routeState: ExplorerRouteState = {
   tab: 'physics',
   lens: 'all',
+  lang: 'en',
   regime: 'monsoon',
   morph: 100,
   site: 'all',
@@ -353,13 +368,6 @@ let wbState: WorkbenchState = {
   taskKind: 'features-only',
 };
 
-const LENS_MESSAGES: Record<string, string> = {
-  all: 'Start in Tab 1 to spin the 3D multi-sensor stack and see how radar and terrain add onto free 10 m satellite maps. Then test any region in Tab 2, brush real embeddings in Tab 3 (Marimo WASM), or sign the NASA & ISRO Open Letter in Tab 4.',
-  farmer: 'Farmers, FPOs & District Offices: Monsoon clouds blind ordinary cameras for four months. Our 120-site tests confirm that attaching zero-account all-weather radar, terrain, and roads (6.20 MiB mixed median per 11 km block) beside frozen 10 m TESSERA restores monsoon mapping on 45 of 48 Indian landscapes and runs offline on a smartphone in under 1 ms.',
-  gis: 'GIS & Hydrology Practitioners: Auto-download Copernicus DEM, OSM corridors, NASA POWER, and NASA test-case radar right in Tab 2, audit the 16-field .geoplugin.json contract + 10 m UTM snapping, and export Float32 GeoTIFFs for QGIS plus 3.7–13.1 KB self-contained .safetensors readout bundles.',
-  research: 'EO & ML Researchers: Inspect all 36 locked primary tests (10 confirmed multi-sensor wins + H2.3 win, 0 multi-sensor losses, 0.0-diff CPU replay), compare unprojected vs ChannelICCProjector stacks in the live Pyodide Marimo WASM notebook (Tab 3), and review simpler baselines and nulls openly.',
-};
-
 function triggerDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -388,66 +396,168 @@ function getApiBase(): string {
   return DEFAULT_API_BASE;
 }
 
+function tipBtn(tipKey: string): string {
+  return `<button type="button" class="help-tip" data-tip="${tipKey}" aria-label="Help information">?</button>`;
+}
+
 function renderAppShell(): void {
   const app = document.getElementById('app');
   if (!app) return;
+  const p = getPack(currentLang);
 
   app.innerHTML = `
-    <header class="site-header">
-      <div class="header-inner">
-        <div class="eyebrow">Open Scientific Companion Explorer · EarthArXiv DOI: <a href="${PREPRINT_URL}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline;">${PREPRINT_DOI}</a> · Zenodo 48-Site Archive: <a href="${ZENODO_URL}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline;">${ZENODO_DOI}</a> · 120 Sites · AGPL-3.0-or-later</div>
-        <div class="header-top">
-          <div>
-            <h1>GeoPlugin &amp; NISAR-TESSERA Explorer</h1>
-            <p class="subtitle">
-              Attach physical and human-activity plugins directly beside frozen 10 m <code>TESSERA v2.0</code> (<code>2B-S</code> &amp; <code>2B-L</code>) embeddings with zero backbone retraining.
-              Spin the 3D multi-sensor stack, auto-download and process any region on Earth locally on your machine, explore high-dimensional embeddings in WebAssembly Marimo, and sign our Open Letter to NASA &amp; ISRO.
-            </p>
-          </div>
-          <div class="header-actions">
-            <a href="#tutorial" id="btn-header-tutorial" class="btn btn-primary" style="padding:7px 13px; font-size:12.5px; text-decoration:none;" title="Open the 6-Step Interactive Tutorial & Auto-Running Marimo Lab">Interactive Step-by-Step Tutorial</a>
-            <a href="${PREPRINT_URL}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:7px 13px; font-size:12.5px; text-decoration:none;" title="Open the EarthArXiv Preprint (DOI: ${PREPRINT_DOI})">Read Preprint (${PREPRINT_DOI})</a>
-            <a href="${SDK_REPO_URL}" target="_blank" rel="noopener" class="btn" style="padding:7px 13px; font-size:12.5px; text-decoration:none;" title="Open standalone NISAR-TESSERA Python SDK & reproducible figures on GitHub">NISAR SDK (GitHub)</a>
-            <a href="${ZENODO_URL}" target="_blank" rel="noopener" class="btn" style="padding:7px 13px; font-size:12.5px; text-decoration:none;" title="Open the 48-site Zenodo offline-replay archive (${ZENODO_DOI})">48-Site Data (Zenodo)</a>
-            <button id="btn-copy-current-link" class="btn" style="padding:7px 13px; font-size:12.5px;" title="Copy a direct shareable URL for the current tab, lens, and active filters">Copy Direct Link to View</button>
-            <div class="privacy-badge" title="All raster math, bounds checks, ICC projection, weight compilation, and Marimo Python run directly on your device">
-              <span class="privacy-dot"></span>
-              100% Client-Side Browser &amp; WASM Compute
+    <header class="top-nav-shell">
+      <div class="top-nav-inner">
+        <div class="top-utility-row">
+          <a href="#physics" id="lnk-brand-home" class="brand-lockup" title="Home — GeoPlugin & NISAR-TESSERA Explorer">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+                <rect width="64" height="64" rx="14" fill="#0f766e"/>
+                <polygon points="12,26 32,14 52,26 32,38" fill="#ccfbf1"/>
+                <polygon points="12,38 32,26 52,38 32,50" fill="#38bdf8" fill-opacity="0.88"/>
+              </svg>
+            </span>
+            <span class="brand-text">
+              <strong data-i18n="brandTitle">${p.brandTitle}</strong>
+              <span class="brand-badge" data-i18n="brandBadge">${p.brandBadge}</span>
+            </span>
+          </a>
+
+          <div class="top-utility-actions">
+            <div class="lang-switch" role="group" aria-label="Language switcher">
+              <button id="btn-lang-en" type="button" class="lang-btn ${currentLang === 'en' ? 'active' : ''}" aria-pressed="${currentLang === 'en'}">EN</button>
+              <button id="btn-lang-hi" type="button" class="lang-btn ${currentLang === 'hi' ? 'active' : ''}" aria-pressed="${currentLang === 'hi'}">हिन्दी</button>
             </div>
+
+            <div id="help-menu-wrap" class="help-menu-wrap">
+              <button id="btn-help-toggle" type="button" class="btn-top-help" aria-expanded="false" aria-haspopup="true">
+                <span class="help-q-icon" aria-hidden="true">?</span>
+                <span data-i18n="helpBtn">${p.helpBtn}</span>
+              </button>
+              <div id="help-dropdown" class="help-dropdown" style="display:none;" role="menu">
+                <div class="help-dd-header" data-i18n="helpMenuTitle">${p.helpMenuTitle}</div>
+                <button id="btn-help-start-tour" type="button" class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:8px;">
+                  &#9654; <span data-i18n="startTourBtn">${p.startTourBtn}</span>
+                </button>
+                <button id="btn-help-open-glossary" type="button" class="btn" style="width:100%; justify-content:center; margin-bottom:10px;" data-i18n="glossaryBtn">${p.glossaryBtn}</button>
+                <div class="help-dd-section" data-i18n="helpMenuTabsHeading">${p.helpMenuTabsHeading}</div>
+                <div class="help-dd-links">
+                  <button type="button" class="help-dd-link" data-help-jump-tab="physics" data-i18n="tab1">${p.tab1}</button>
+                  <button type="button" class="help-dd-link" data-help-jump-tab="workbench" data-i18n="tab2">${p.tab2}</button>
+                  <button type="button" class="help-dd-link" data-help-jump-tab="marimo" data-i18n="tab3">${p.tab3}</button>
+                  <button type="button" class="help-dd-link" data-help-jump-tab="letter" data-i18n="tab4">${p.tab4}</button>
+                  <button type="button" class="help-dd-link" data-help-jump-tab="study" data-i18n="tab5">${p.tab5}</button>
+                </div>
+                <div class="help-dd-section" data-i18n="helpMenuTipsHeading">${p.helpMenuTipsHeading}</div>
+                <ul class="help-dd-tips">
+                  <li data-i18n="helpTip1">${p.helpTip1}</li>
+                  <li data-i18n="helpTip2">${p.helpTip2}</li>
+                  <li data-i18n="helpTip3">${p.helpTip3}</li>
+                </ul>
+              </div>
+            </div>
+
+            <button id="btn-copy-current-link" type="button" class="btn-top-share" title="Copy direct link to current view">
+              <span data-i18n="copyLinkBtn">${p.copyLinkBtn}</span>
+            </button>
           </div>
         </div>
 
-        <div class="lens-bar" role="region" aria-label="Audience Lens Selector">
-          <span class="lens-label">Explain for my background:</span>
-          <button class="lens-btn active" data-lens="all">All Readers</button>
-          <button class="lens-btn" data-lens="farmer">Farmers, FPOs &amp; Districts</button>
-          <button class="lens-btn" data-lens="gis">GIS &amp; Hydrology Engineers</button>
-          <button class="lens-btn" data-lens="research">EO &amp; ML Researchers</button>
-          <div id="lens-note" class="lens-note">${LENS_MESSAGES.all}</div>
-        </div>
-
-        <nav class="tab-nav" role="tablist" aria-label="Explorer Sections">
-          <button class="tab-btn active" data-tab="physics" role="tab" aria-selected="true">1. 3D Stack &amp; Physics</button>
-          <button class="tab-btn" data-tab="workbench" role="tab" aria-selected="false">2. Region Explorer &amp; WASM Workbench</button>
-          <button class="tab-btn" data-tab="marimo" role="tab" aria-selected="false">3. Interactive Tutorial &amp; Marimo Lab</button>
-          <button class="tab-btn" data-tab="letter" role="tab" aria-selected="false">4. Open Letter to NASA &amp; ISRO</button>
-          <button class="tab-btn" data-tab="study" role="tab" aria-selected="false">5. 120-Site Study, Planner &amp; Media</button>
+        <nav class="primary-tabs-bar" role="tablist" aria-label="Explorer Sections">
+          <button class="tab-btn active" data-tab="physics" role="tab" aria-selected="true">
+            <span class="tab-home-pill" data-i18n="tab1HomeTag">${p.tab1HomeTag}</span>
+            <span data-i18n="tab1">${p.tab1}</span>
+          </button>
+          <button class="tab-btn" data-tab="workbench" role="tab" aria-selected="false" data-i18n="tab2">${p.tab2}</button>
+          <button class="tab-btn" data-tab="marimo" role="tab" aria-selected="false" data-i18n="tab3">${p.tab3}</button>
+          <button class="tab-btn" data-tab="letter" role="tab" aria-selected="false" data-i18n="tab4">${p.tab4}</button>
+          <button class="tab-btn" data-tab="study" role="tab" aria-selected="false" data-i18n="tab5">${p.tab5}</button>
         </nav>
       </div>
     </header>
 
     <main>
-      <!-- TAB 1: 3D INTERACTIVE STACK, EMBEDDING MORPH, & SATELLITE PHYSICS -->
+      <!-- TAB 1 (HOME): WELCOME OVERVIEW, 3D STACK, EMBEDDING MORPH, & SATELLITE PHYSICS -->
       <section id="tab-physics" class="tab-panel active">
+        <div id="first-visit-tour-banner" class="first-visit-banner" style="display:none;">
+          <div data-i18n="firstVisitMsg">${p.firstVisitMsg}</div>
+          <div class="btn-row" style="margin:0; gap:8px; flex-shrink:0;">
+            <button id="btn-first-visit-start" type="button" class="btn btn-primary" style="padding:6px 12px; font-size:12.5px;" data-i18n="firstVisitStart">${p.firstVisitStart}</button>
+            <button id="btn-first-visit-dismiss" type="button" class="btn" style="padding:6px 12px; font-size:12.5px;" data-i18n="firstVisitDismiss">${p.firstVisitDismiss}</button>
+          </div>
+        </div>
+
+        <div id="card-home-hero" class="card home-hero-card">
+          <div class="eyebrow" data-i18n="homeEyebrow">${p.homeEyebrow}</div>
+          <h1 class="home-title" data-i18n="homeTitle">${p.homeTitle}</h1>
+          <p class="subtitle" style="max-width:960px;" data-i18n="homeSubtitle">${p.homeSubtitle}</p>
+
+          <div class="header-actions" style="margin:12px 0 16px;">
+            <button id="btn-home-start-tour" type="button" class="btn btn-primary" style="padding:8px 14px; font-size:13px;">&#9654; <span data-i18n="btnTakeTour">${p.btnTakeTour}</span></button>
+            <button id="btn-home-open-glossary" type="button" class="btn" style="padding:8px 14px; font-size:13px;" data-i18n="glossaryBtn">${p.glossaryBtn}</button>
+            <a href="${PREPRINT_URL}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:8px 14px; font-size:13px; text-decoration:none;" data-i18n="btnReadPreprint">${p.btnReadPreprint}</a>
+            <a href="${SDK_REPO_URL}" target="_blank" rel="noopener" class="btn" style="padding:8px 14px; font-size:13px; text-decoration:none;" data-i18n="btnNisarSdk">${p.btnNisarSdk}</a>
+            <a href="${ZENODO_URL}" target="_blank" rel="noopener" class="btn" style="padding:8px 14px; font-size:13px; text-decoration:none;" data-i18n="btnZenodoData">${p.btnZenodoData}</a>
+            <div class="privacy-badge" title="All raster math, bounds checks, ICC projection, weight compilation, and Marimo Python run directly on your device">
+              <span class="privacy-dot"></span>
+              <span data-i18n="t1PrivacyBadge">${p.t1PrivacyBadge}</span>
+            </div>
+          </div>
+
+          <div id="story-60sec-wrap" class="story-60sec-wrap">
+            <div class="quickstart-heading" data-i18n="story60Heading">${p.story60Heading}</div>
+            <div id="story-60sec-grid" class="story-60sec-grid">
+              ${p.story60Cards
+                .map(
+                  (sc) => `
+                <div class="story-60sec-card">
+                  <span class="story-60sec-badge">${sc.badge}</span>
+                  <h3>${sc.title}</h3>
+                  <p>${sc.body}</p>
+                </div>
+              `,
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <div class="quickstart-heading" data-i18n="homeQuickStartHeading">${p.homeQuickStartHeading}</div>
+          <div class="quickstart-grid">
+            <button type="button" class="quickstart-tile" data-qs-action="scroll-3d">
+              <strong data-i18n="qs1Title">${p.qs1Title}</strong>
+              <span data-i18n="qs1Desc">${p.qs1Desc}</span>
+            </button>
+            <button type="button" class="quickstart-tile" data-qs-action="tab-workbench">
+              <strong data-i18n="qs2Title">${p.qs2Title}</strong>
+              <span data-i18n="qs2Desc">${p.qs2Desc}</span>
+            </button>
+            <button type="button" class="quickstart-tile" data-qs-action="tab-marimo">
+              <strong data-i18n="qs3Title">${p.qs3Title}</strong>
+              <span data-i18n="qs3Desc">${p.qs3Desc}</span>
+            </button>
+            <button type="button" class="quickstart-tile" data-qs-action="tab-letter">
+              <strong data-i18n="qs4Title">${p.qs4Title}</strong>
+              <span data-i18n="qs4Desc">${p.qs4Desc}</span>
+            </button>
+          </div>
+
+          <div class="lens-bar" role="region" aria-label="Role Focus Selector" style="margin-top:14px; margin-bottom:0;">
+            <span class="lens-label" data-i18n="roleLabel">${p.roleLabel}</span>
+            <button class="lens-btn active" data-lens="all" data-i18n="roleAll">${p.roleAll}</button>
+            <button class="lens-btn" data-lens="farmer" data-i18n="roleFarmer">${p.roleFarmer}</button>
+            <button class="lens-btn" data-lens="gis" data-i18n="roleGis">${p.roleGis}</button>
+            <button class="lens-btn" data-lens="research" data-i18n="roleResearch">${p.roleResearch}</button>
+            <div id="lens-note" class="lens-note">${p.roleMessages.all}</div>
+          </div>
+        </div>
+
         <div class="grid-2">
           <div id="card-3d-stack" class="card">
             <div class="card-head">
-              <h2>3D Tile-Boundary Plugin Stack (Drag to Orbit)</h2>
-              <button class="btn-link-share" data-share-shortcut="3d-stack" title="Copy direct link to 3D Tile-Boundary Stack">Copy Link</button>
+              <h2><span data-i18n="t1StackTitle">${p.t1StackTitle}</span> ${tipBtn('utmStack')}</h2>
+              <button class="btn-link-share" data-share-shortcut="3d-stack" title="Copy direct link to 3D Tile-Boundary Stack" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
             </div>
-            <p class="lead">
-              Watch how physical and road-corridor layers snap onto the exact 10 m integer UTM grid beside frozen <code>TESSERA v2.0</code> without modifying a single backbone weight.
-            </p>
+            <p class="lead" data-i18n="t1StackLead">${p.t1StackLead}</p>
             <div class="toggle-strip">
               <label><input id="chk-3d-lband" type="checkbox" checked /> NISAR/ALOS L-Band</label>
               <label><input id="chk-3d-terrain" type="checkbox" checked /> 30 m Terrain TWI</label>
@@ -458,7 +568,7 @@ function renderAppShell(): void {
               <label><input id="chk-3d-spin" type="checkbox" checked /> Auto-Orbit</label>
             </div>
             <div class="control-group" style="margin-bottom:10px;">
-              <label for="sl-3d-explode">Layer Separation (Slide left to snap onto 10 m grid) <span id="val-3d-explode">65%</span></label>
+              <label for="sl-3d-explode"><span data-i18n="t1LayerSep">${p.t1LayerSep}</span> <span id="val-3d-explode">65%</span></label>
               <input id="sl-3d-explode" type="range" min="0" max="100" value="65" />
             </div>
             <div class="canvas-wrap">
@@ -468,56 +578,54 @@ function renderAppShell(): void {
 
           <div id="card-3d-embed" class="card">
             <div class="card-head">
-              <h2>3D Embedding Morph &amp; Added-Number Filter</h2>
-              <button id="btn-share-3d-embed" class="btn-link-share" title="Copy direct link to this exact 3D scenario and added-number filter">Copy Link</button>
+              <h2><span data-i18n="t1EmbedTitle">${p.t1EmbedTitle}</span> ${tipBtn('embedMorph')}</h2>
+              <button id="btn-share-3d-embed" class="btn-link-share" title="Copy direct link to this exact 3D scenario and added-number filter" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
             </div>
-            <p class="lead">
-              Real verified pixels across 6 Indian landscapes. Filter by scenario, landscape, and any specific added physical/activity number to see where each added number sits in the embedding space.
-            </p>
+            <p class="lead" data-i18n="t1EmbedLead">${p.t1EmbedLead}</p>
             <div class="controls-bar" style="margin-bottom:8px;">
               <div class="control-group">
-                <label for="sel-3d-regime">Scenario Regime</label>
+                <label for="sel-3d-regime" data-i18n="t1RegimeLabel">${p.t1RegimeLabel}</label>
                 <select id="sel-3d-regime">
-                  <option value="monsoon" selected>0-S2 Monsoon Blackout (+ All-Weather 22D)</option>
-                  <option value="wc">Full-Year Land Cover (2B-S + Fine 32D)</option>
-                  <option value="jrc">Surface Water Regimes (JRC 1984-2024)</option>
+                  <option value="monsoon" selected>${p.t1RegimeOptions.monsoon}</option>
+                  <option value="wc">${p.t1RegimeOptions.wc}</option>
+                  <option value="jrc">${p.t1RegimeOptions.jrc}</option>
                 </select>
               </div>
               <div class="control-group">
-                <label for="sel-3d-site">Landscape Filter</label>
+                <label for="sel-3d-site" data-i18n="t1SiteLabel">${p.t1SiteLabel}</label>
                 <select id="sel-3d-site">
-                  <option value="all" selected>All 6 Indian Landscapes (360 px)</option>
+                  <option value="all" selected>${p.t1AllSitesOpt}</option>
                 </select>
               </div>
               <div class="control-group">
-                <label for="sl-3d-morph">Plugin Blend Weight <span id="val-3d-morph">100%</span></label>
+                <label for="sl-3d-morph"><span data-i18n="t1BlendLabel">${p.t1BlendLabel}</span> <span id="val-3d-morph">100%</span></label>
                 <input id="sl-3d-morph" type="range" min="0" max="100" value="100" />
               </div>
             </div>
             <div class="controls-bar" style="margin-bottom:10px;">
               <div class="control-group">
-                <label for="sel-3d-stream">Added-Number Stream</label>
+                <label for="sel-3d-stream" data-i18n="t1StreamLabel">${p.t1StreamLabel}</label>
                 <select id="sel-3d-stream">
-                  <option value="all" selected>All Added Channels</option>
-                  <option value="alos">ALOS PALSAR L-Band (6D)</option>
-                  <option value="terrain">Terrain Morphology (8D)</option>
-                  <option value="traffic">OSM Traffic &amp; Roads (8D)</option>
-                  <option value="thermal">Landsat Thermal (10D)</option>
+                  <option value="all" selected>${p.t1StreamOptions.all}</option>
+                  <option value="alos">${p.t1StreamOptions.alos}</option>
+                  <option value="terrain">${p.t1StreamOptions.terrain}</option>
+                  <option value="traffic">${p.t1StreamOptions.traffic}</option>
+                  <option value="thermal">${p.t1StreamOptions.thermal}</option>
                 </select>
               </div>
               <div class="control-group">
-                <label for="sel-3d-channel">Inspect Added Number</label>
+                <label for="sel-3d-channel" data-i18n="t1ChannelLabel">${p.t1ChannelLabel}</label>
                 <select id="sel-3d-channel"></select>
               </div>
               <div class="control-group">
-                <label for="sel-3d-color">Color 3D Cloud By</label>
+                <label for="sel-3d-color" data-i18n="t1ColorLabel">${p.t1ColorLabel}</label>
                 <select id="sel-3d-color">
-                  <option value="label" selected>Ground-Truth Class</option>
-                  <option value="channel">Selected Added Number (Heatmap)</option>
+                  <option value="label" selected>${p.t1ColorOptions.label}</option>
+                  <option value="channel">${p.t1ColorOptions.channel}</option>
                 </select>
               </div>
               <div class="control-group">
-                <label for="sl-3d-minpct">Highlight Percentile Window <span id="val-3d-pct">0% – 100%</span></label>
+                <label for="sl-3d-minpct"><span data-i18n="t1PctLabel">${p.t1PctLabel}</span> <span id="val-3d-pct">0% – 100%</span></label>
                 <div style="display:flex; gap:6px; align-items:center;">
                   <input id="sl-3d-minpct" type="range" min="0" max="90" step="5" value="0" title="Minimum percentile" />
                   <input id="sl-3d-maxpct" type="range" min="10" max="100" step="5" value="100" title="Maximum percentile" />
@@ -529,31 +637,29 @@ function renderAppShell(): void {
             </div>
             <div id="embed-filter-readout" class="status-msg" style="margin-top:8px;"></div>
             <div class="btn-row" style="margin-top:8px;">
-              <button id="btn-animate-morph" class="btn btn-primary">Animate 0% &rarr; 100% Separation</button>
-              <button id="btn-jump-marimo" class="btn">Open This Exact Filter in Marimo WASM &rarr;</button>
+              <button id="btn-animate-morph" class="btn btn-primary" data-i18n="t1AnimateBtn">${p.t1AnimateBtn}</button>
+              <button id="btn-jump-marimo" class="btn" data-i18n="t1JumpMarimoBtn">${p.t1JumpMarimoBtn}</button>
             </div>
           </div>
         </div>
 
         <div id="card-three-satellites" class="card">
           <div class="card-head">
-            <h2>Why Three Satellites Work Better Than One</h2>
-            <button class="btn-link-share" data-share-shortcut="three-satellites" title="Copy direct link to Three-Satellite Physics Simulator">Copy Link</button>
+            <h2><span data-i18n="t1ThreeSatTitle">${p.t1ThreeSatTitle}</span> ${tipBtn('threeSat')}</h2>
+            <button class="btn-link-share" data-share-shortcut="three-satellites" title="Copy direct link to Three-Satellite Physics Simulator" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
           </div>
-          <p class="lead">
-            Drag monsoon clouds, crop canopy, and topsoil wetness to compare sunlight cameras (Sentinel-2), 5.55 cm radar (Sentinel-1), and 24.2 cm L-band radar (NASA-ISRO NISAR).
-          </p>
+          <p class="lead" data-i18n="t1ThreeSatLead">${p.t1ThreeSatLead}</p>
           <div class="controls-bar">
             <div class="control-group">
-              <label for="sl-cloud">Monsoon Cloud Cover <span id="val-cloud">85%</span></label>
+              <label for="sl-cloud"><span data-i18n="t1CloudLabel">${p.t1CloudLabel}</span> <span id="val-cloud">85%</span></label>
               <input id="sl-cloud" type="range" min="0" max="100" value="85" />
             </div>
             <div class="control-group">
-              <label for="sl-canopy">Crop / Tree Canopy Density <span id="val-canopy">75%</span></label>
+              <label for="sl-canopy"><span data-i18n="t1CanopyLabel">${p.t1CanopyLabel}</span> <span id="val-canopy">75%</span></label>
               <input id="sl-canopy" type="range" min="0" max="100" value="75" />
             </div>
             <div class="control-group">
-              <label for="sl-moisture">Topsoil Wetness (top 5 cm) <span id="val-moisture">0.30 m&sup3;/m&sup3;</span></label>
+              <label for="sl-moisture"><span data-i18n="t1MoistureLabel">${p.t1MoistureLabel}</span> <span id="val-moisture">0.30 m&sup3;/m&sup3;</span></label>
               <input id="sl-moisture" type="range" min="5" max="45" value="30" />
             </div>
           </div>
@@ -565,18 +671,16 @@ function renderAppShell(): void {
         <div class="grid-2">
           <div id="card-village-grid" class="card">
             <div class="card-head">
-              <h2>400&times; Sharper Farm Detail &amp; Lower Moisture Error</h2>
-              <button class="btn-link-share" data-share-shortcut="village-grid" title="Copy direct link to 10 m vs 200 m Farm Detail Demo">Copy Link</button>
+              <h2><span data-i18n="t1VillageTitle">${p.t1VillageTitle}</span> ${tipBtn('villageGrid')}</h2>
+              <button class="btn-link-share" data-share-shortcut="village-grid" title="Copy direct link to 10 m vs 200 m Farm Detail Demo" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
             </div>
-            <p class="lead">
-              Official NASA 200 m <code>L3_SME2</code> averages 4 hectares (~10 acres) into 1 value. In our retrospective <code>USCRN</code> benchmark, adding multi-sensor GeoPlugins cuts pooled error from 0.117 to <strong>0.087 m&sup3;/m&sup3;</strong> on identical quality-checked frames (<code>n = 70</code>; <code>0.090</code> without <code>GWETTOP</code>) while separating 400 individual 10 m cells.
-            </p>
+            <p class="lead" data-i18n="t1VillageLead">${p.t1VillageLead}</p>
             <div class="btn-row">
-              <button id="btn-grid-200m" class="btn">Official 200 m Pixel (1 value)</button>
-              <button id="btn-grid-10m" class="btn btn-primary">10 m TESSERA + GeoPlugin (400 values)</button>
+              <button id="btn-grid-200m" class="btn" data-i18n="t1Btn200m">${p.t1Btn200m}</button>
+              <button id="btn-grid-10m" class="btn btn-primary" data-i18n="t1Btn10m">${p.t1Btn10m}</button>
             </div>
             <div class="control-group" style="margin-bottom:10px;">
-              <label for="sl-soil-boost">Monsoon Rain Shift <span id="val-soil-boost">+0.00 m&sup3;/m&sup3;</span></label>
+              <label for="sl-soil-boost"><span data-i18n="t1RainShiftLabel">${p.t1RainShiftLabel}</span> <span id="val-soil-boost">+0.00 m&sup3;/m&sup3;</span></label>
               <input id="sl-soil-boost" type="range" min="-10" max="10" value="0" />
             </div>
             <div class="canvas-wrap">
@@ -587,14 +691,12 @@ function renderAppShell(): void {
 
           <div id="card-timeline" class="card">
             <div class="card-head">
-              <h2>Repeat-Pass Ploughing, Flooding &amp; Harvest Detection</h2>
-              <button class="btn-link-share" data-share-shortcut="timeline" title="Copy direct link to 12-Day Repeat-Pass Timeline">Copy Link</button>
+              <h2><span data-i18n="t1TimelineTitle">${p.t1TimelineTitle}</span></h2>
+              <button class="btn-link-share" data-share-shortcut="timeline" title="Copy direct link to 12-Day Repeat-Pass Timeline" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
             </div>
-            <p class="lead">
-              NISAR passes every 12 days. Slide the field disturbance day to watch backscatter (<code>GCOV</code>) and 12-day ground stillness (<code>GUNW</code> coherence) summarize into deterministic physics numbers.
-            </p>
+            <p class="lead" data-i18n="t1TimelineLead">${p.t1TimelineLead}</p>
             <div class="control-group" style="margin-bottom:10px;">
-              <label for="sl-event-day">Plough / Flood / Harvest Day <span id="val-event-day">Day 48</span></label>
+              <label for="sl-event-day"><span data-i18n="t1EventDayLabel">${p.t1EventDayLabel}</span> <span id="val-event-day">Day 48</span></label>
               <input id="sl-event-day" type="range" min="12" max="120" step="6" value="48" />
             </div>
             <div class="canvas-wrap">
@@ -606,14 +708,12 @@ function renderAppShell(): void {
 
         <div id="card-streams" class="card">
           <div class="card-head">
-            <h2>All 8 Public Data Streams &amp; The 12 <code>NISAR_Stats_12D</code> Numbers</h2>
-            <button class="btn-link-share" data-share-shortcut="streams" title="Copy direct link to 8 Public Streams & 12 NISAR Numbers">Copy Link</button>
+            <h2><span data-i18n="t1StreamsTitle">${p.t1StreamsTitle}</span> ${tipBtn('siteIcc')}</h2>
+            <button class="btn-link-share" data-share-shortcut="streams" title="Copy direct link to 8 Public Streams & 12 NISAR Numbers" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
           </div>
-          <p class="lead">
-            Click any of our 8 evaluated public streams (or the 12 zero-training NISAR formulas below) to inspect its spatial class, measured site <code>ICC</code> across 108 Indian landscapes, download cost, and attachment rule.
-          </p>
+          <p class="lead" data-i18n="t1StreamsLead">${p.t1StreamsLead}</p>
           <div id="stream-grid" class="channel-grid" style="margin-bottom:14px;"></div>
-          <h3 style="margin-top:16px;">Inside <code>NISAR_Stats_12D</code> (Beat a 752,545-Param Neural Encoder on 11/12 USCRN Stations)</h3>
+          <h3 style="margin-top:16px;" data-i18n="t1Nisar12Title">${p.t1Nisar12Title}</h3>
           <div id="channel-grid" class="channel-grid"></div>
           <div id="channel-detail" class="channel-detail-box"></div>
         </div>
@@ -623,12 +723,10 @@ function renderAppShell(): void {
       <section id="tab-workbench" class="tab-panel">
         <div id="card-wb-stream" class="card">
           <div class="card-head">
-            <h2>Auto-Download &amp; Process Any Region on Earth (100% On Your Machine)</h2>
-            <button class="btn-link-share" data-share-shortcut="workbench" title="Copy direct link to Region Explorer & WASM Workbench">Copy Link</button>
+            <h2><span data-i18n="t2Title">${p.t2Title}</span> ${tipBtn('credMode')}</h2>
+            <button class="btn-link-share" data-share-shortcut="workbench" title="Copy direct link to Region Explorer & WASM Workbench" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
           </div>
-          <p class="lead">
-            Unlike traditional server-bound portals, every raster transform, UTM snap, bounds audit, <code>ChannelICCProjector</code>, K-means cluster, similarity search, and <code>ForwardWeightCompiler</code> executes directly inside your browser. Choose a region and credential mode below.
-          </p>
+          <p class="lead" data-i18n="t2Lead">${p.t2Lead}</p>
 
           <div class="btn-row">
             <button class="btn region-preset" data-preset="odisha" data-name="Odisha Coastal Paddy" data-bbox="85.80,20.30,85.90,20.40">Odisha Coastal Paddy</button>
@@ -641,7 +739,7 @@ function renderAppShell(): void {
 
           <div class="controls-bar">
             <div class="control-group">
-              <label for="reg-name">Region Name</label>
+              <label for="reg-name" data-i18n="t2RegNameLabel">${p.t2RegNameLabel}</label>
               <input id="reg-name" type="text" value="Odisha Coastal Paddy" />
             </div>
             <div class="control-group">
@@ -661,22 +759,22 @@ function renderAppShell(): void {
               <input id="reg-max-lat" type="number" step="0.01" value="20.40" />
             </div>
             <div class="control-group">
-              <label for="reg-contrib">Contributor Name / Org (Optional)</label>
-              <input id="reg-contrib" type="text" placeholder="e.g. District Water Office / Student" />
+              <label for="reg-contrib" data-i18n="t2ContribLabel">${p.t2ContribLabel}</label>
+              <input id="reg-contrib" type="text" data-i18n-placeholder="t2ContribPlaceholder" placeholder="${p.t2ContribPlaceholder}" />
             </div>
           </div>
 
           <div class="controls-bar">
             <div class="control-group">
-              <label for="sel-cred-mode">Data Access &amp; Credential Mode</label>
+              <label for="sel-cred-mode"><span data-i18n="t2CredModeLabel">${p.t2CredModeLabel}</span> ${tipBtn('credMode')}</label>
               <select id="sel-cred-mode">
-                <option value="zero_account" selected>Zero-Account Public Streams (No Keys Needed: DEM, OSM, NASA POWER)</option>
-                <option value="shared_nasa_test">Platform Shared NASA Credentials (Test Cases — Mandatory Open Sharing)</option>
-                <option value="byok">Bring Your Own Credentials (Own NASA Earthdata / GEE / STAC Keys)</option>
+                <option value="zero_account" selected data-i18n="t2CredZero">${p.t2CredZero}</option>
+                <option value="shared_nasa_test" data-i18n="t2CredShared">${p.t2CredShared}</option>
+                <option value="byok" data-i18n="t2CredByok">${p.t2CredByok}</option>
               </select>
             </div>
             <div class="control-group">
-              <label for="in-worker-api">Companion API Base URL (for D1 Catalog &amp; NASA Proxy)</label>
+              <label for="in-worker-api" data-i18n="t2ApiBaseLabel">${p.t2ApiBaseLabel}</label>
               <input id="in-worker-api" type="text" value="${DEFAULT_API_BASE}" />
             </div>
           </div>
@@ -708,41 +806,41 @@ function renderAppShell(): void {
           <div style="display:flex; flex-direction:column; gap:8px; margin:10px 0;">
             <label id="wrap-ack-shared" style="display:none; font-size:13.5px; font-weight:600; cursor:pointer;">
               <input id="chk-ack-shared" type="checkbox" />
-              I understand that using platform NASA test-case credentials runs processing locally on my machine and integrates my processed summary tile &amp; <code>.geoplugin.json</code> manifest into the public platform and <code>amitportal/geoplugin-explorer</code> GitHub repository by default.
+              <span data-i18n-html="t2AckSharedHtml">${p.t2AckSharedHtml}</span>
             </label>
             <label id="wrap-optout-share" style="font-size:13.5px; cursor:pointer;">
               <input id="chk-optout-share" type="checkbox" />
-              <strong>Keep my analysis 100% private</strong> (do not store or share my processed results on the platform — available only when using your own credentials or zero-account local mode).
+              <span data-i18n-html="t2OptOutHtml">${p.t2OptOutHtml}</span>
             </label>
           </div>
 
           <div class="btn-row">
-            <button id="btn-auto-stream" class="btn btn-primary">Auto-Download &amp; Process Region Locally</button>
-            <button id="btn-run-real-6site" class="btn btn-secondary">Run Real 6-Landscape TESSERA vs +GeoPlugin &amp; Compile .safetensors</button>
-            <button id="btn-run-real-uscrn" class="btn">Run Real 164-Overpass USCRN Soil Moisture Benchmark</button>
-            <button id="btn-demo-village" class="btn">1-Click 24&times;24 Village Grid Demo</button>
+            <button id="btn-auto-stream" class="btn btn-primary" data-i18n="t2BtnStream">${p.t2BtnStream}</button>
+            <button id="btn-run-real-6site" class="btn btn-secondary" data-i18n="t2Btn6Site">${p.t2Btn6Site}</button>
+            <button id="btn-run-real-uscrn" class="btn" data-i18n="t2BtnUscrn">${p.t2BtnUscrn}</button>
+            <button id="btn-demo-village" class="btn" data-i18n="t2BtnVillage">${p.t2BtnVillage}</button>
           </div>
-          <div id="wb-status" class="status-msg">Ready. Select any region above to auto-download public data locally, or run a real verified study benchmark in one click.</div>
+          <div id="wb-status" class="status-msg" data-i18n="t2StatusReady">${p.t2StatusReady}</div>
         </div>
 
         <div id="wb-results" class="card" style="display:none;">
-          <h2 id="wb-result-title">Results</h2>
+          <h2 id="wb-result-title" data-i18n="t2ResultsTitle">${p.t2ResultsTitle}</h2>
           <div id="wb-metrics" class="grid-4" style="margin-bottom:14px;"></div>
 
           <div class="btn-row">
-            <button id="btn-dl-tif" class="btn btn-primary" disabled>Download Float32 GeoTIFF (.tif for QGIS)</button>
-            <button id="btn-dl-manifest" class="btn" disabled>Download .geoplugin.json Manifest</button>
-            <button id="btn-dl-safetensors" class="btn" disabled>Download Compiled Weights (.safetensors)</button>
-            <button id="btn-dl-csv" class="btn">Download Features &amp; Predictions (.csv)</button>
-            <button id="btn-dl-geojson" class="btn">Download GeoJSON (.geojson)</button>
-            <button id="btn-run-kmeans" class="btn">Auto-Cluster (Seeded K-Means)</button>
+            <button id="btn-dl-tif" class="btn btn-primary" disabled data-i18n="t2BtnDlTif">${p.t2BtnDlTif}</button>
+            <button id="btn-dl-manifest" class="btn" disabled data-i18n="t2BtnDlManifest">${p.t2BtnDlManifest}</button>
+            <button id="btn-dl-safetensors" class="btn" disabled data-i18n="t2BtnDlSafetensors">${p.t2BtnDlSafetensors}</button>
+            <button id="btn-dl-csv" class="btn" data-i18n="t2BtnDlCsv">${p.t2BtnDlCsv}</button>
+            <button id="btn-dl-geojson" class="btn" data-i18n="t2BtnDlGeojson">${p.t2BtnDlGeojson}</button>
+            <button id="btn-run-kmeans" class="btn" data-i18n="t2BtnKmeans">${p.t2BtnKmeans}</button>
           </div>
 
           <div class="grid-2" style="margin-top:14px;">
             <div>
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
-                <h3 style="margin:0;">Interactive Map &amp; Double-Click Similarity Search</h3>
-                <select id="sel-preview-band" style="padding:6px 10px; border-radius:6px; border:1px solid var(--border); font-size:13px;"></select>
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <h3 style="margin:0;" data-i18n="t2MapSimTitle">${p.t2MapSimTitle}</h3>
+                <select id="sel-preview-band" style="padding:6px 10px; border-radius:6px; border:1px solid var(--border); font-size:13px; max-width:100%; width:min(100%, 420px);"></select>
               </div>
               <div class="canvas-wrap">
                 <canvas id="cv-wb-preview" width="460" height="340" style="cursor:crosshair;" title="Double-click any pixel on a grid to run instant TEE-style cosine similarity search"></canvas>
@@ -750,7 +848,7 @@ function renderAppShell(): void {
               <div id="wb-legend" class="legend-row"></div>
             </div>
             <div>
-              <h3>Bounds Audit, Stream Log &amp; Sample Rows</h3>
+              <h3 data-i18n="t2AuditTitle">${p.t2AuditTitle}</h3>
               <div id="wb-audit-box" class="status-msg" style="margin-top:0; margin-bottom:10px;"></div>
               <div id="wb-table-wrap" class="table-scroll"></div>
             </div>
@@ -759,8 +857,8 @@ function renderAppShell(): void {
 
         <div id="card-wb-upload" class="card">
           <div class="card-head">
-            <h3>Or Load Your Own Local Satellite Files (100% Offline)</h3>
-            <button class="btn-link-share" data-share-shortcut="upload" title="Copy direct link to Offline Local Satellite Upload">Copy Link</button>
+            <h3 data-i18n="t2UploadTitle">${p.t2UploadTitle}</h3>
+            <button class="btn-link-share" data-share-shortcut="upload" title="Copy direct link to Offline Local Satellite Upload" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
           </div>
           <div class="grid-3">
             <div class="drop-box">
@@ -787,19 +885,19 @@ function renderAppShell(): void {
               <option value="1.0" selected>1.0 (Balanced default)</option>
               <option value="10.0">10.0 (Strong shrinkage)</option>
             </select>
-            <button id="btn-run-upload" class="btn btn-primary">Compute Features &amp; Fit Local Probe</button>
+            <button id="btn-run-upload" class="btn btn-primary" data-i18n="t2BtnUpload">${p.t2BtnUpload}</button>
           </div>
         </div>
 
         <div id="card-wb-catalog" class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
-              <h3 style="margin-bottom:3px;">Community Contributed Regions Catalog</h3>
-              <p class="lead" style="margin-bottom:0;">Full exported GeoTIFF (<code>.tif</code>), <code>.safetensors</code>, CSV, and GeoJSON files stay on your device. Shared <code>&lt; 1.5 MB</code> <code>.geoplugin.json</code> summary manifests and audit metrics are saved in Cloudflare D1 (with optional GitHub sync), while verified multi-site benchmark shards are archived as periodic curated releases on <a href="${ZENODO_URL}" target="_blank" rel="noopener">Zenodo (${ZENODO_DOI})</a>.</p>
+              <h3 style="margin-bottom:3px;" data-i18n="t2CatalogTitle">${p.t2CatalogTitle}</h3>
+              <p class="lead" style="margin-bottom:0;" data-i18n="t2CatalogLead">${p.t2CatalogLead}</p>
             </div>
             <div class="btn-row" style="margin:0;">
-              <button class="btn-link-share" data-share-shortcut="catalog">Copy Link</button>
-              <button id="btn-refresh-catalog" class="btn">Refresh Catalog</button>
+              <button class="btn-link-share" data-share-shortcut="catalog" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
+              <button id="btn-refresh-catalog" class="btn" data-i18n="t2BtnRefreshCatalog">${p.t2BtnRefreshCatalog}</button>
             </div>
           </div>
           <div id="catalog-wrap" class="table-scroll"></div>
@@ -811,100 +909,85 @@ function renderAppShell(): void {
         <div id="card-marimo" class="card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
             <div>
-              <h2>Interactive Step-by-Step Tutorial &amp; Marimo Embedding Lab (Pyodide WASM)</h2>
-              <p class="lead" style="margin-bottom:8px;">
-                Built with <code>marimo</code> and compiled to WebAssembly with <strong>automatic startup &amp; autorun enabled</strong> (no manual play button needed). Follow the 6-step interactive tutorial with animations and intuition checks, or filter the physical and road numbers added to frozen <code>TESSERA v2.0</code> and brush-select clusters live.
-              </p>
+              <h2><span data-i18n="t3Title">${p.t3Title}</span> ${tipBtn('marimoLab')}</h2>
+              <p class="lead" style="margin-bottom:8px;" data-i18n="t3Lead">${p.t3Lead}</p>
             </div>
             <div class="btn-row" style="margin:0;">
-              <button id="btn-share-marimo" class="btn-link-share" title="Copy direct link to this tutorial step and scenario">Copy Lesson / Scenario Link</button>
-              <a id="lnk-marimo-fullscreen" class="btn btn-primary" href="./marimo-explorer/index.html?view-as=present" target="_blank" rel="noopener">Open Fullscreen WASM &nearr;</a>
-              <button id="btn-copy-marimo-uv" class="btn">Copy Local <code>uv run marimo</code></button>
+              <button id="btn-share-marimo" class="btn-link-share" title="Copy direct link to this tutorial step and scenario" data-i18n="t3CopyScenarioBtn">${p.t3CopyScenarioBtn}</button>
+              <a id="lnk-marimo-fullscreen" class="btn btn-primary" href="./marimo-explorer/index.html?view-as=present" target="_blank" rel="noopener" data-i18n="t3FullscreenBtn">${p.t3FullscreenBtn}</a>
+              <button id="btn-copy-marimo-uv" class="btn" data-i18n="t3CopyUvBtn">${p.t3CopyUvBtn}</button>
             </div>
           </div>
 
           <div class="marimo-code-banner">
-            <div style="flex:1 1 360px;">
-              <strong>Auto-runs automatically on your browser CPU</strong> — code is hidden by default for a clean tutorial &amp; app experience. Switch Python code back on anytime using the <strong>Show &amp; Edit Python Code</strong> button, or press <code>Ctrl+.</code> / <code>&#8984;+.</code> to inspect cells, edit formulas, and watch updated cells <strong>re-run automatically on your own device</strong>.
-            </div>
-            <button id="btn-toggle-marimo-code" class="btn btn-secondary" style="white-space:nowrap; flex-shrink:0;">Show &amp; Edit Python Code</button>
+            <div style="flex:1 1 360px;" data-i18n-html="t3BannerHtml">${p.t3BannerHtml}</div>
+            <button id="btn-toggle-marimo-code" class="btn btn-secondary" style="white-space:nowrap; flex-shrink:0;" data-i18n="t3ShowCodeBtn">${p.t3ShowCodeBtn}</button>
           </div>
 
           <div class="shortcut-strip" role="region" aria-label="Interactive Step-by-Step Tutorial Lessons">
-            <span class="shortcut-label">Interactive Tutorial:</span>
+            <span class="shortcut-label" data-i18n="t3TutorialStripLabel">${p.t3TutorialStripLabel}</span>
             ${MARIMO_TUTORIAL_LESSONS.map(
-              (ls) => `<button class="pill-btn marimo-lesson-btn" data-lesson="${ls.id}" data-scenario="${ls.scenario}" data-channel="${ls.channel}" data-color-by="${ls.colorBy}">${ls.short}</button>`,
+              (ls) => `<button class="pill-btn marimo-lesson-btn" data-lesson="${ls.id}" data-scenario="${ls.scenario}" data-channel="${ls.channel}" data-color-by="${ls.colorBy}">${p.t3LessonPills[ls.id]}</button>`,
             ).join('')}
           </div>
 
           <div class="shortcut-strip" role="region" aria-label="Marimo Scenario Presets" style="margin-top:6px;">
-            <span class="shortcut-label">Direct Scenario:</span>
+            <span class="shortcut-label" data-i18n="t3ScenarioStripLabel">${p.t3ScenarioStripLabel}</span>
             ${MARIMO_SCENARIO_LABELS.map(
               (sc) => `<button class="pill-btn marimo-scenario-btn" data-scenario="${sc.id}" data-channel="${sc.defaultChannel}" data-lesson="${sc.lesson}">${sc.short}</button>`,
             ).join('')}
           </div>
 
           <div id="marimo-mount" style="margin-top:10px;">
-            <div class="status-msg">Booting Pyodide WebAssembly notebook — cells auto-run automatically when Python finishes loading (~5–8 seconds on first visit, 100% client-side CPU).</div>
+            <div class="status-msg" data-i18n="t3BootMsg">${p.t3BootMsg}</div>
           </div>
         </div>
       </section>
 
       <!-- TAB 4: SIGNABLE & SHAREABLE OPEN LETTER TO NASA & ISRO -->
       <section id="tab-letter" class="tab-panel">
-        <div class="grid-2" style="grid-template-columns: minmax(340px, 1.35fr) minmax(300px, 0.95fr);">
+        <div class="grid-2 letter-layout-grid">
           <div id="card-letter-text" class="card">
             <div class="card-head">
-              <h2>Open Letter to NASA (ASF DAAC) &amp; ISRO (NRSC Bhoonidhi)</h2>
-              <button class="btn-link-share" data-share-shortcut="open-letter" title="Copy direct link to the Open Letter">Copy Link</button>
+              <h2 data-i18n="t4Title">${p.t4Title}</h2>
+              <button class="btn-link-share" data-share-shortcut="open-letter" title="Copy direct link to the Open Letter" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
             </div>
-            <p class="lead">
-              A constructive, evidence-backed community request to turn open 2026 NISAR and Earth-observation archives into immediately usable 10 m infrastructure for district water offices, farming communities, and small labs.
-            </p>
+            <p class="lead" data-i18n="t4Lead">${p.t4Lead}</p>
             <div id="letter-body" class="letter-paper">
-              <p><strong>To:</strong> Leadership &amp; Data Distribution Teams, NASA Earth Science Division / Alaska Satellite Facility (ASF DAAC) and ISRO Earth Observation Applications / National Remote Sensing Centre (NRSC Bhoonidhi)</p>
-              <p><strong>Subject:</strong> Making Open 2026 NISAR L-Band Radar Immediately Usable at 10-Metre Resolution Through Seasonal Summary COGs and Open Tile-Boundary Manifests</p>
-              <p>Dear NASA and ISRO Teams,</p>
-              <p>Making global 2026 NISAR L-band radar data free and open is an extraordinary service to public science. Yet across our 120-site empirical evaluation spanning 108 Indian landscapes and 12 NOAA USCRN buried soil-moisture stations (36 locked primary tests, bit-exact 0.0-diff CPU replay), we saw a wide practical gap between data being technically free and data being usable by state water offices, farming cooperatives, forestry teams, and regional universities without data-center GPUs.</p>
-              <p>Today, extracting a single season of L-band backscatter and 12-to-36-day interferometric coherence over one 11 km block requires wrestling with 30 to 50 GB of raw HDF5 swaths or custom byte-range parsers (median 828.9 MiB and 425 CPU s per Indian tile in our archive). At the same time, our study shows that twelve deterministic arithmetic summaries (<code>NISAR_Stats_12D</code>) beat a 752,545-parameter self-supervised neural encoder on 11 of 12 real soil-moisture stations (0.1061 vs 0.1319 m&sup3;/m&sup3; mean station RMSE, Holm p = 0.00391) and, in our retrospective multi-sensor benchmark paired with frozen 10 m <code>TESSERA v2.0</code>, terrain, and pre-overpass meteorology, lower mean station RMSE from 0.1249 to 0.0893 m&sup3;/m&sup3; (0.0941 without modeled <code>GWETTOP</code>; descriptive pooled RMSE 0.0870 vs 0.1175 for official 200 m <code>L3_SME2</code> on identical quality-checked frames, n = 70). Our standalone open-source Python SDK (<a href="${SDK_REPO_URL}" target="_blank" rel="noopener">nisar-tessera-sdk</a>, AGPL-3.0-or-later) demonstrates this end-to-end: streaming one live 2026 pass over an Indian 0.1&deg; tile in 46.56 MiB with 0.0 float16 difference and exporting a ready-to-use 19.03 MiB 12-band Float32 COG paired with a validated <code>.geoplugin.json</code> manifest. All 48 processed benchmark sites are archived on <a href="${ZENODO_URL}" target="_blank" rel="noopener">Zenodo (${ZENODO_DOI})</a> for zero-credential offline replay, and the companion Algorithm Theoretical Basis Document (ATBD) and Level-3 seasonal COG specification preprint has been submitted to EarthArXiv (currently awaiting moderation).</p>
-              <h3>Three Concrete, Low-Cost Public Data Releases We Respectfully Request</h3>
-              <p><strong>1. Standard Level-3 Seasonal &amp; Annual 10 m <code>NISAR_Stats_12D</code> Cloud-Optimized GeoTIFFs (COGs):</strong> Publish pre-aggregated quarterly, monsoon-window (June 1 – October 15), and annual 12-band 10 m COGs snapped strictly to integer 10 m UTM tile grids (~15–20 MB per 0.1&deg; tile). Any district engineer or student could open cloud-piercing L-band radar in QGIS, a browser, or an offline smartphone in seconds.</p>
-              <p><strong>2. Per-Pass COG or Zarr Mirrors of Five Core <code>L2_GCOV</code> &amp; <code>L2_GUNW</code> Layers:</strong> Expose <code>HHHH</code>, <code>HVHV</code>, <code>rtcGammaToSigmaFactor</code>, the pixel validity mask, and <code>GUNW coherenceMagnitude</code> as standard COGs or Zarr arrays so flood, cyclone, and crop-window teams can compute custom date windows without specialized HDF5 B-tree readers.</p>
-              <p><strong>3. Open <code>.geoplugin.json</code> Tile-Boundary Manifests Across EO &amp; Foundation-Model Archives:</strong> Encourage public satellite archives and Earth foundation model publishers (including GeoTessera) to ship 16-field <code>.geoplugin.json</code> manifests enforcing integer 10 m UTM origin snapping, metric-preserving physical units (avoiding unit-sphere decibel erasure), explicit validity masks, and label-blind uniform-pixel site <code>ICC</code> diagnostics.</p>
-              <p>Respectfully submitted by the undersigned farmers, district engineers, hydrologists, educators, students, researchers, and citizens,<br/><em>Initiated by Amit Kumar (k.a.m.i.t@protonmail.com) · Evidence &amp; Open Explorer: ${CANONICAL_URL}</em></p>
+              ${p.t4LetterBodyHtml(SDK_REPO_URL, ZENODO_URL, ZENODO_DOI, CANONICAL_URL)}
             </div>
 
             <div class="btn-row" style="margin-top:14px;">
-              <button id="btn-share-copy" class="btn btn-primary">Copy Letter Link</button>
-              <a id="btn-share-x" class="btn" target="_blank" rel="noopener">Share on X</a>
-              <a id="btn-share-li" class="btn" target="_blank" rel="noopener">Share on LinkedIn</a>
-              <a id="btn-share-wa" class="btn" target="_blank" rel="noopener">Share on WhatsApp</a>
-              <a id="btn-share-mail" class="btn">Share via Email</a>
-              <button id="btn-dl-letter-md" class="btn">Download Letter (.md)</button>
-              <button id="btn-print-letter" class="btn">Print / Save PDF</button>
+              <button id="btn-share-copy" class="btn btn-primary" data-i18n="t4CopyLetterBtn">${p.t4CopyLetterBtn}</button>
+              <a id="btn-share-x" class="btn" target="_blank" rel="noopener" data-i18n="t4ShareX">${p.t4ShareX}</a>
+              <a id="btn-share-li" class="btn" target="_blank" rel="noopener" data-i18n="t4ShareLi">${p.t4ShareLi}</a>
+              <a id="btn-share-wa" class="btn" target="_blank" rel="noopener" data-i18n="t4ShareWa">${p.t4ShareWa}</a>
+              <a id="btn-share-mail" class="btn" data-i18n="t4ShareMail">${p.t4ShareMail}</a>
+              <button id="btn-dl-letter-md" class="btn" data-i18n="t4DlMd">${p.t4DlMd}</button>
+              <button id="btn-print-letter" class="btn" data-i18n="t4PrintPdf">${p.t4PrintPdf}</button>
             </div>
           </div>
 
           <div>
             <div id="card-letter-sign" class="card">
               <div class="card-head">
-                <h2>Sign This Open Letter</h2>
-                <button class="btn-link-share" data-share-shortcut="sign-letter" title="Copy direct link to Sign the Open Letter">Copy Link</button>
+                <h2><span data-i18n="t4SignTitle">${p.t4SignTitle}</span> ${tipBtn('letterPrivacy')}</h2>
+                <button class="btn-link-share" data-share-shortcut="sign-letter" title="Copy direct link to Sign the Open Letter" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
               </div>
               <div class="stat-tile" style="margin-bottom:14px;">
-                <div class="stat-label">Verified Signatures Recorded</div>
+                <div class="stat-label" data-i18n="t4SigCountLabel">${p.t4SigCountLabel}</div>
                 <div id="letter-count" class="stat-value">Loading...</div>
-                <div class="stat-note">Stored in Cloudflare D1 · Public wall or count-only choice respected</div>
+                <div class="stat-note" data-i18n="t4SigCountNote">${p.t4SigCountNote}</div>
               </div>
 
               <form id="form-letter-sign">
                 <input class="hp-field" id="sig-hp" name="honeypot" type="text" tabindex="-1" autocomplete="off" />
                 <div class="control-group" style="margin-bottom:10px;">
-                  <label for="sig-name">Full Name *</label>
-                  <input id="sig-name" type="text" required placeholder="Your name" />
+                  <label for="sig-name" data-i18n="t4FullNameLabel">${p.t4FullNameLabel}</label>
+                  <input id="sig-name" type="text" required data-i18n-placeholder="t4FullNamePlaceholder" placeholder="${p.t4FullNamePlaceholder}" />
                 </div>
                 <div class="control-group" style="margin-bottom:10px;">
-                  <label for="sig-role">Background / Role *</label>
+                  <label for="sig-role" data-i18n="t4RoleLabel">${p.t4RoleLabel}</label>
                   <select id="sig-role">
                     <option>Farmer / FPO / Gram Panchayat Member</option>
                     <option>District GIS / Agriculture / Water Engineer</option>
@@ -916,28 +999,28 @@ function renderAppShell(): void {
                   </select>
                 </div>
                 <div class="control-group" style="margin-bottom:10px;">
-                  <label for="sig-org">Organization, University, FPO, or District</label>
-                  <input id="sig-org" type="text" placeholder="e.g. Krishi Vigyan Kendra, University, or Independent" />
+                  <label for="sig-org" data-i18n="t4OrgLabel">${p.t4OrgLabel}</label>
+                  <input id="sig-org" type="text" data-i18n-placeholder="t4OrgPlaceholder" placeholder="${p.t4OrgPlaceholder}" />
                 </div>
                 <div class="control-group" style="margin-bottom:10px;">
-                  <label for="sig-country">Country *</label>
-                  <input id="sig-country" type="text" required placeholder="e.g. India, United States, Kenya" />
+                  <label for="sig-country" data-i18n="t4CountryLabel">${p.t4CountryLabel}</label>
+                  <input id="sig-country" type="text" required data-i18n-placeholder="t4CountryPlaceholder" placeholder="${p.t4CountryPlaceholder}" />
                 </div>
                 <div class="control-group" style="margin-bottom:10px;">
-                  <label for="sig-comment">Optional Note (Why 10 m Seasonal COGs Matter to Your Work)</label>
-                  <textarea id="sig-comment" rows="3" maxlength="400" placeholder="Optional short note (max 400 chars)"></textarea>
+                  <label for="sig-comment" data-i18n="t4CommentLabel">${p.t4CommentLabel}</label>
+                  <textarea id="sig-comment" rows="3" maxlength="400" data-i18n-placeholder="t4CommentPlaceholder" placeholder="${p.t4CommentPlaceholder}"></textarea>
                 </div>
                 <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:12px; cursor:pointer;">
                   <input id="sig-public" type="checkbox" checked />
-                  Display my name, role, and organization publicly on the signatory wall (uncheck for count-only privacy)
+                  <span data-i18n="t4PublicCheck">${p.t4PublicCheck}</span>
                 </label>
-                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Sign Open Letter to NASA &amp; ISRO</button>
+                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;" data-i18n="t4SubmitSignBtn">${p.t4SubmitSignBtn}</button>
               </form>
               <div id="letter-status" class="status-msg" style="display:none;"></div>
             </div>
 
             <div class="card">
-              <h3>Public Signatory Wall</h3>
+              <h3 data-i18n="t4WallTitle">${p.t4WallTitle}</h3>
               <div id="signatory-wall" style="max-height:360px; overflow-y:auto;"></div>
             </div>
           </div>
@@ -949,16 +1032,14 @@ function renderAppShell(): void {
         <div id="card-scorecard" class="card">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
             <div>
-              <h2 style="margin-bottom:4px;">Verified 120-Site, 36-Primary-Test Scorecard (0.0-Diff CPU Replay)</h2>
-              <p class="lead" style="margin-bottom:0;">
-                108 Indian landscapes (36 core + 72 Pan-India expansion) + 12 USCRN stations across 8 real public streams. 10/26 multi-sensor Holm wins + 1/4 H2 win, 0 losses.
-              </p>
+              <h2 style="margin-bottom:4px;"><span data-i18n="t5ScoreTitle">${p.t5ScoreTitle}</span> ${tipBtn('siteIcc')}</h2>
+              <p class="lead" style="margin-bottom:0;" data-i18n="t5ScoreLead">${p.t5ScoreLead}</p>
             </div>
             <div class="btn-row" style="margin:0;">
-              <button id="btn-share-scorecard" class="btn-link-share" title="Copy direct link to current scorecard view">Copy Link</button>
-              <button id="btn-view-plain" class="btn btn-primary">Plain-Language View</button>
-              <button id="btn-view-tech" class="btn">All 36 Locked Tests (Technical)</button>
-              <button id="btn-view-icc" class="btn">Empirical Site ICC Table (108 Sites)</button>
+              <button id="btn-share-scorecard" class="btn-link-share" title="Copy direct link to current scorecard view" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
+              <button id="btn-view-plain" class="btn btn-primary" data-i18n="t5BtnOverview">${p.t5BtnOverview}</button>
+              <button id="btn-view-tech" class="btn" data-i18n="t5BtnAll36">${p.t5BtnAll36}</button>
+              <button id="btn-view-icc" class="btn" data-i18n="t5BtnIcc">${p.t5BtnIcc}</button>
             </div>
           </div>
           <div id="scorecard-wrap" class="table-scroll" style="margin-top:14px;"></div>
@@ -966,24 +1047,24 @@ function renderAppShell(): void {
 
         <div id="card-advisor" class="card">
           <div class="card-head">
-            <h2>Honest Task Suitability Advisor &amp; Hardware / Offline-Phone Planner</h2>
+            <h2><span data-i18n="t5AdvisorTitle">${p.t5AdvisorTitle}</span> ${tipBtn('planner')}</h2>
             <div class="btn-row" style="margin:0;">
-              <button id="btn-share-advisor" class="btn-link-share" title="Copy direct link to this task advisory">Copy Advisor Link</button>
-              <button id="btn-share-planner" class="btn-link-share" title="Copy direct link to this hardware planner estimate">Copy Planner Link</button>
+              <button id="btn-share-advisor" class="btn-link-share" title="Copy direct link to this task advisory" data-i18n="t5CopyAdvisorBtn">${p.t5CopyAdvisorBtn}</button>
+              <button id="btn-share-planner" class="btn-link-share" title="Copy direct link to this hardware planner estimate" data-i18n="t5CopyPlannerBtn">${p.t5CopyPlannerBtn}</button>
             </div>
           </div>
           <div id="card-planner" class="grid-2">
             <div>
               <div class="control-group" style="margin-bottom:10px;">
-                <label for="sel-usecase">Select Your Field or Research Goal</label>
+                <label for="sel-usecase" data-i18n="t5GoalLabel">${p.t5GoalLabel}</label>
                 <select id="sel-usecase">
-                  <option value="soil">5 cm Topsoil Moisture (Retrospective Multi-Plugin Benchmark)</option>
-                  <option value="monsoon">Monsoon 0-S2 Cloud-Blackout Land Cover (Pan-India Confirmed)</option>
-                  <option value="wc2bs">Full-Year 10 m Land Cover on Lightweight 2B-S Laptop Model</option>
-                  <option value="canopy">3D Forest Canopy Height (GEDI RH100 Within-Site Ranking)</option>
-                  <option value="jrc">Surface Water Regimes (JRC GSW v1.5, 1984–2024)</option>
-                  <option value="coarse">Uncentred Coarse Weather / Altitude Layers (Class II)</option>
-                  <option value="old_crop">Mapping 2026 Crops Using 2021-2022 Historical Labels (B = 2)</option>
+                  <option value="soil">${p.t5GoalOptions.soil}</option>
+                  <option value="monsoon">${p.t5GoalOptions.monsoon}</option>
+                  <option value="wc2bs">${p.t5GoalOptions.wc2bs}</option>
+                  <option value="canopy">${p.t5GoalOptions.canopy}</option>
+                  <option value="jrc">${p.t5GoalOptions.jrc}</option>
+                  <option value="coarse">${p.t5GoalOptions.coarse}</option>
+                  <option value="old_crop">${p.t5GoalOptions.old_crop}</option>
                 </select>
               </div>
               <div id="advisory-output" class="advisory-box go"></div>
@@ -991,15 +1072,15 @@ function renderAppShell(): void {
             <div>
               <div class="controls-bar" style="margin-bottom:10px;">
                 <div class="control-group">
-                  <label for="in-plan-km">Area Side Length (km)</label>
+                  <label for="in-plan-km" data-i18n="t5AreaLabel">${p.t5AreaLabel}</label>
                   <input id="in-plan-km" type="number" min="1" max="150" value="11" />
                 </div>
                 <div class="control-group">
-                  <label for="sel-plan-stack">Plugin Stack</label>
+                  <label for="sel-plan-stack" data-i18n="t5StackLabel">${p.t5StackLabel}</label>
                   <select id="sel-plan-stack">
-                    <option value="za_aw22" selected>ZeroAccount_AllWeather_22D (6.20 MiB mixed med., n=103, zero keys)</option>
-                    <option value="za_fine32">ZeroAccount_Fine_32D (19.68 MiB mixed med., n=103, zero keys)</option>
-                    <option value="nisar_fine38">GeoPlugin_Fine_38D with 2026 NISAR (828.9 MiB NISAR + zero-acct)</option>
+                    <option value="za_aw22" selected>${p.t5StackOptions.za_aw22}</option>
+                    <option value="za_fine32">${p.t5StackOptions.za_fine32}</option>
+                    <option value="nisar_fine38">${p.t5StackOptions.nisar_fine38}</option>
                   </select>
                 </div>
               </div>
@@ -1010,21 +1091,17 @@ function renderAppShell(): void {
         </div>
 
         <div id="card-deeplinks" class="card">
-          <h2>Shareable Deep Links Directory (1-Click Copy)</h2>
-          <p class="lead">
-            Share direct links straight into any tab, interactive Marimo scenario, added-number filter, scorecard view, or the Open Letter.
-          </p>
+          <h2 data-i18n="t5DeepLinksTitle">${p.t5DeepLinksTitle}</h2>
+          <p class="lead" data-i18n="t5DeepLinksLead">${p.t5DeepLinksLead}</p>
           <div id="deeplink-directory" class="deeplink-grid"></div>
         </div>
 
         <div id="card-media" class="card">
           <div class="card-head">
-            <h2>Public Diagrams &amp; Animated Explainers (Free Under AGPL-3.0)</h2>
-            <button class="btn-link-share" data-share-shortcut="media" title="Copy direct link to Public Diagrams & Animated Explainers">Copy Link</button>
+            <h2 data-i18n="t5MediaTitle">${p.t5MediaTitle}</h2>
+            <button class="btn-link-share" data-share-shortcut="media" title="Copy direct link to Public Diagrams & Animated Explainers" data-i18n="copyLinkBtn">${p.copyLinkBtn}</button>
           </div>
-          <p class="lead">
-            All 300-DPI diagrams and looping GIFs summarize the verified 120-site, 36-primary-test GeoPlugin &amp; NISAR-TESSERA study (AGPL-3.0-or-later).
-          </p>
+          <p class="lead" data-i18n="t5MediaLead">${p.t5MediaLead}</p>
           <div class="grid-2" id="media-gallery"></div>
         </div>
       </section>
@@ -1042,7 +1119,8 @@ function setupAudienceLens(): (lens: LensId, silent?: boolean) => void {
   const note = document.getElementById('lens-note')!;
   const setLens = (k: LensId, silent = false) => {
     btns.forEach((x) => x.classList.toggle('active', (x.dataset.lens ?? 'all') === k));
-    note.textContent = LENS_MESSAGES[k] ?? LENS_MESSAGES.all;
+    const pack = getPack(currentLang);
+    note.textContent = pack.roleMessages[k] ?? pack.roleMessages.all;
     routeState.lens = k;
     if (!silent) syncBrowserHash();
   };
@@ -1057,10 +1135,17 @@ function setupTabs(onTabChange: (tabId: TabId, silent: boolean) => void): (tabId
   const panels = Array.from(document.querySelectorAll<HTMLElement>('.tab-panel'));
 
   const activate = (target: TabId, silent = false) => {
+    let activeBtn: HTMLButtonElement | null = null;
     buttons.forEach((b) => {
       const active = b.dataset.tab === target;
       b.classList.toggle('active', active);
       b.setAttribute('aria-selected', String(active));
+      if (active) activeBtn = b;
+    });
+    (activeBtn as HTMLButtonElement | null)?.scrollIntoView?.({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'center',
     });
     panels.forEach((p) => {
       p.classList.toggle('active', p.id === `tab-${target}`);
@@ -1079,6 +1164,7 @@ function setupTabs(onTabChange: (tabId: TabId, silent: boolean) => void): (tabId
 
 interface PhysicsTabController {
   applyRoute: (r: ExplorerRouteState) => void;
+  refreshLanguage: () => void;
 }
 
 function initPhysicsAnd3DTab(
@@ -1136,9 +1222,10 @@ function initPhysicsAnd3DTab(
     for (let i = effectiveStart; i < Math.min(endIdx, chNames.length); i++) {
       const cname = chNames[i];
       const icc = verifiedSample?.pan_india_48train_icc_per_channel?.[i];
+      const alias = getChannelAlias(cname, currentLang);
       const opt = document.createElement('option');
       opt.value = cname;
-      opt.textContent = icc !== undefined ? `${cname} (ICC ${icc.toFixed(2)})` : cname;
+      opt.textContent = icc !== undefined ? `${alias} (${cname} · ICC ${icc.toFixed(2)})` : `${alias} (${cname})`;
       selChannel.appendChild(opt);
     }
     const available = Array.from(selChannel.options).map((o) => o.value);
@@ -1212,15 +1299,16 @@ function initPhysicsAnd3DTab(
       .map(([k, n]) => `${k} (${n})`)
       .join(', ');
     const meanActive = activeCount > 0 ? sumActive / activeCount : 0;
-    const help = CHANNEL_SHORT_HELP[chName] ?? 'Physical / activity feature attached on 10 m UTM grid.';
+    const alias = getChannelAlias(chName, currentLang);
+    const help = getChannelHelp(chName, currentLang) || CHANNEL_SHORT_HELP[chName] || 'Physical / activity feature attached on 10 m UTM grid.';
 
     readoutEl.innerHTML =
-      `<strong>Added Number <code>${chName}</code></strong> (48-train site ICC = <strong>${iccVal.toFixed(3)}</strong> · ${isProj ? 'Centred by ChannelICCProjector' : 'Kept direct in physical units'}) — ${help}<br/>` +
-      `<strong>Active Slice (${minP}%–${maxP}%):</strong> <code>${activeCount}/${pool.length}</code> pixels in range [<code>${vLo.toFixed(3)}</code>, <code>${vHi.toFixed(3)}</code>], mean = <code>${meanActive.toFixed(3)}</code> · Top classes in slice: ${topClasses || 'None'}.`;
+      `<strong>${alias}</strong> (<code>${chName}</code> · 48-train site ICC = <strong>${iccVal.toFixed(3)}</strong> · ${isProj ? (currentLang === 'hi' ? 'टाइल-केंद्रित (ICC ≥ 0.50)' : 'Tile-centred by ChannelICCProjector') : (currentLang === 'hi' ? 'सीधा भौतिक मान' : 'Kept direct in physical units')}) — ${help}<br/>` +
+      `<strong>${currentLang === 'hi' ? 'सक्रिय सीमा' : 'Active Slice'} (${minP}%–${maxP}%):</strong> <code>${activeCount}/${pool.length}</code> px [<code>${vLo.toFixed(3)}</code>, <code>${vHi.toFixed(3)}</code>], mean = <code>${meanActive.toFixed(3)}</code> · ${currentLang === 'hi' ? 'प्रमुख वर्ग' : 'Top classes'}: ${topClasses || 'None'}.`;
 
     return {
       points,
-      footerNote: `${activeCount}/${pool.length} pixels in ${chName} [${minP}%–${maxP}%] · ${colorByChannel ? 'Blue=low, Teal=mid, Amber=high' : 'Colored by ground-truth class'} · Drag to rotate`,
+      footerNote: `${activeCount}/${pool.length} px · ${alias} [${minP}%–${maxP}%] · ${colorByChannel ? 'Blue=low, Teal=mid, Amber=high' : 'Colored by ground-truth class'} · Drag/touch to rotate`,
     };
   };
 
@@ -1371,24 +1459,30 @@ function initPhysicsAnd3DTab(
   // 6. All 8 Plugin Streams + 12 NISAR cards
   const streamGrid = document.getElementById('stream-grid')!;
   const chDetail = document.getElementById('channel-detail')!;
-  vizSpecs.plugin_streams.forEach((st) => {
-    const btn = document.createElement('button');
-    btn.className = 'channel-card';
-    const tagCls = st.max_icc < 0.5 ? 'pass' : st.support_m >= 1000 ? 'coarse' : 'gunw';
-    btn.innerHTML = `
-      <span class="channel-tag ${tagCls}">${st.channels}D · ${st.support_m} m · ${st.zero_account ? 'Zero Account' : 'NASA Token'}</span>
-      <div style="font-weight:700; font-size:13.5px; margin-bottom:3px;">${st.id}</div>
-      <div style="font-size:12px; color:var(--muted);">Mean/Max ICC: ${st.mean_icc.toFixed(3)} / ${st.max_icc.toFixed(3)} · ${st.median_dl_mib} MiB/site</div>
-    `;
-    btn.addEventListener('click', () => {
-      chDetail.innerHTML = `
-        <strong>${st.id}</strong> (${st.spatial_class} · Support ${st.support_m} m · ${st.zero_account ? 'Zero-Account Public Stream' : 'NASA Earthdata / Shared Test-Case Proxy'})<br/>
-        <strong>Empirical 108-Site ICC:</strong> mean = ${st.mean_icc.toFixed(3)}, max = ${st.max_icc.toFixed(3)} (${st.max_icc < 0.5 ? 'PASSES direct attachment bound < 0.50' : 'Route high-ICC channels through ChannelICCProjector or causal forcing'})<br/>
-        <strong>What it contributes:</strong> ${st.plain_summary}
+  const renderStreamGrid = () => {
+    streamGrid.innerHTML = '';
+    vizSpecs.plugin_streams.forEach((st) => {
+      const btn = document.createElement('button');
+      btn.className = 'channel-card';
+      const tagCls = st.max_icc < 0.5 ? 'pass' : st.support_m >= 1000 ? 'coarse' : 'gunw';
+      const friendlyName = getStreamAlias(st.id, currentLang);
+      btn.innerHTML = `
+        <span class="channel-tag ${tagCls}">${st.channels}D · ${st.support_m} m · ${st.zero_account ? (currentLang === 'hi' ? 'बिना लॉगिन' : 'No Login') : 'NASA Token'}</span>
+        <div style="font-weight:700; font-size:13.3px; margin-bottom:2px;">${friendlyName}</div>
+        <div style="font-size:11.6px; color:var(--muted); margin-bottom:3px;"><code>${st.id}</code></div>
+        <div style="font-size:11.8px; color:var(--muted);">Mean/Max ICC: ${st.mean_icc.toFixed(3)} / ${st.max_icc.toFixed(3)} · ${st.median_dl_mib} MiB/site</div>
       `;
+      btn.addEventListener('click', () => {
+        chDetail.innerHTML = `
+          <strong>${friendlyName}</strong> (<code>${st.id}</code> · ${st.spatial_class} · ${st.support_m} m · ${st.zero_account ? 'Zero-Account Public Stream' : 'NASA Earthdata / Shared Test-Case Proxy'})<br/>
+          <strong>Empirical 108-Site ICC:</strong> mean = ${st.mean_icc.toFixed(3)}, max = ${st.max_icc.toFixed(3)} (${st.max_icc < 0.5 ? 'PASSES direct attachment bound < 0.50' : 'Subtract tile average for ICC ≥ 0.50 or use pre-overpass causal weather'})<br/>
+          <strong>What it contributes:</strong> ${st.plain_summary}
+        `;
+      });
+      streamGrid.appendChild(btn);
     });
-    streamGrid.appendChild(btn);
-  });
+  };
+  renderStreamGrid();
 
   const chGrid = document.getElementById('channel-grid')!;
   const selectChannel = (idx: number) => {
@@ -1426,6 +1520,26 @@ function initPhysicsAnd3DTab(
       if (r.minPct !== undefined) slMinPct.value = String(r.minPct);
       if (r.maxPct !== undefined) slMaxPct.value = String(r.maxPct);
       refresh3DFilter(false);
+    },
+    refreshLanguage() {
+      const pack = getPack(currentLang);
+      Array.from(selRegime.options).forEach((o) => {
+        const key = o.value as 'monsoon' | 'wc' | 'jrc';
+        if (pack.t1RegimeOptions[key]) o.textContent = pack.t1RegimeOptions[key];
+      });
+      Array.from(selStream.options).forEach((o) => {
+        const key = o.value as 'all' | 'alos' | 'terrain' | 'traffic' | 'thermal';
+        if (pack.t1StreamOptions[key]) o.textContent = pack.t1StreamOptions[key];
+      });
+      Array.from(selColor.options).forEach((o) => {
+        const key = o.value as 'label' | 'channel';
+        if (pack.t1ColorOptions[key]) o.textContent = pack.t1ColorOptions[key];
+      });
+      const allSiteOpt = selSite.querySelector<HTMLOptionElement>('option[value="all"]');
+      if (allSiteOpt) allSiteOpt.textContent = pack.t1AllSitesOpt;
+      populateChannelOptions(selChannel.value);
+      refresh3DFilter(false);
+      renderStreamGrid();
     },
   };
 }
@@ -1514,7 +1628,10 @@ function drawWorkbenchPreview(): void {
         ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
       }
     }
-    legendEl.textContent = `Band ${bIdx + 1} (${wbState.bandNames[bIdx] ?? 'band'}): min = ${lo.toFixed(3)}, max = ${hi.toFixed(3)} · Double-click any cell for instant cosine similarity search.`;
+    const rawCode = wbState.bandNames[bIdx] ?? 'band';
+    const friendlyBand = getChannelAlias(rawCode, currentLang);
+    legendEl.textContent = `${formatBandDropdownLabel(rawCode, currentLang, bIdx + 1)}: min = ${lo.toFixed(3)}, max = ${hi.toFixed(3)} · ${getPack(currentLang).t2TapHint}`;
+    void friendlyBand;
     return;
   }
 
@@ -1524,7 +1641,8 @@ function drawWorkbenchPreview(): void {
   const ph = H - padT - padB;
   const isReg = wbState.taskKind === 'regression';
   const xs = wbState.rows.map((r) => (isReg ? Number(r.observed ?? 0) : r.features[0] ?? 0));
-  const ys = wbState.rows.map((r) => (isReg ? Number(r.predicted ?? 0) : r.features[Math.min(8, r.features.length - 1)] ?? 0));
+  const fYIdx = Math.min(8, Math.max(0, (wbState.rows[0]?.features.length ?? 1) - 1));
+  const ys = wbState.rows.map((r) => (isReg ? Number(r.predicted ?? 0) : r.features[fYIdx] ?? 0));
   const lo = Math.min(...xs, ...ys) - 0.02;
   const hi = Math.max(...xs, ...ys) + 0.02;
 
@@ -1549,13 +1667,19 @@ function drawWorkbenchPreview(): void {
     ctx.fill();
   });
   ctx.fillStyle = '#14181f';
-  ctx.font = '12px system-ui, sans-serif';
+  ctx.font = '11.5px "Noto Sans Devanagari", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(isReg ? 'Observed 5 cm Soil Moisture (m³/m³)' : 'Feature 0', padL + pw / 2, H - 12);
+  const xAxisLbl = isReg
+    ? 'Observed 5 cm Soil Moisture (m³/m³)'
+    : getChannelAlias(wbState.bandNames[0] ?? 'feature_0', currentLang);
+  const yAxisLbl = isReg
+    ? 'Cross-Validated Prediction (m³/m³)'
+    : getChannelAlias(wbState.bandNames[fYIdx] ?? 'feature_8', currentLang);
+  ctx.fillText(xAxisLbl, padL + pw / 2, H - 12, W - 20);
   ctx.save();
   ctx.translate(16, padT + ph / 2);
   ctx.rotate(-Math.PI / 2);
-  ctx.fillText(isReg ? 'Cross-Validated Prediction (m³/m³)' : 'Feature 8', 0, 0);
+  ctx.fillText(yAxisLbl, 0, 0, H - 20);
   ctx.restore();
 }
 
@@ -1597,49 +1721,56 @@ function renderWorkbenchResults(auditHtml: string): void {
   (document.getElementById('btn-dl-safetensors') as HTMLButtonElement).disabled = !wbState.compiledWeights;
 
   const selPreview = document.getElementById('sel-preview-band') as HTMLSelectElement;
+  const prevChoice = selPreview.value;
+  const pack = getPack(currentLang);
   selPreview.innerHTML = '';
   if (wbState.mode === 'grid') {
     if (wbState.similarityScores) {
       const o = document.createElement('option');
       o.value = 'similarity';
-      o.textContent = 'Double-Click Cosine Similarity Heatmap';
+      o.textContent = pack.t2PreviewSimilarity;
       selPreview.appendChild(o);
     }
     if (wbState.kmeansClusters) {
       const o = document.createElement('option');
       o.value = 'kmeans';
-      o.textContent = 'Seeded K-Means Habitat Clusters (k = 4)';
+      o.textContent = pack.t2PreviewKmeans;
       selPreview.appendChild(o);
     }
     if (wbState.predictedLabelsGrid) {
       const o = document.createElement('option');
       o.value = 'pred';
-      o.textContent = 'Predicted Land Cover Map (Local Probe)';
+      o.textContent = pack.t2PreviewPred;
       selPreview.appendChild(o);
     }
     wbState.bandNames.forEach((bn, idx) => {
       const o = document.createElement('option');
       o.value = String(idx);
-      o.textContent = `Band ${idx + 1}: ${bn}`;
+      o.textContent = formatBandDropdownLabel(bn, currentLang, idx + 1);
       selPreview.appendChild(o);
     });
   } else {
     const o = document.createElement('option');
     o.value = 'scatter';
-    o.textContent = wbState.taskKind === 'regression' ? 'Observed vs Cross-Validated Scatter' : 'Feature Scatter';
+    o.textContent = wbState.taskKind === 'regression' ? pack.t2PreviewScatterReg : pack.t2PreviewScatterFeat;
     selPreview.appendChild(o);
+  }
+  if (prevChoice && Array.from(selPreview.options).some((o) => o.value === prevChoice)) {
+    selPreview.value = prevChoice;
   }
   drawWorkbenchPreview();
 
   const sample = wbState.rows.slice(0, 12);
+  const col0Name = wbState.bandNames[0] ? getChannelAlias(wbState.bandNames[0], currentLang) : 'Layer 1';
+  const col1Name = wbState.bandNames[1] ? getChannelAlias(wbState.bandNames[1], currentLang) : 'Layer 2';
   document.getElementById('wb-table-wrap')!.innerHTML = `
     <table>
       <thead>
         <tr>
           <th>ID</th>
           <th>Lon, Lat</th>
-          <th>${wbState.bandNames[0] ?? 'Ch 1'}</th>
-          <th>${wbState.bandNames[1] ?? 'Ch 2'}</th>
+          <th>${col0Name}</th>
+          <th>${col1Name}</th>
           <th>Observed</th>
           <th>Predicted</th>
         </tr>
@@ -1786,13 +1917,13 @@ function initWorkbenchTab(): void {
     statusEl.textContent = 'Cleared all personal tokens from browser RAM.';
   });
 
-  // Double-click cosine similarity search on preview canvas (TEE-style + GeoPlugin)
+  // Double-click (desktop) or single-tap (phone/touchscreen) cosine similarity search
   const cvPreview = document.getElementById('cv-wb-preview') as HTMLCanvasElement;
-  cvPreview.addEventListener('dblclick', (ev) => {
+  const runSimilarityAtClientPoint = (clientX: number, clientY: number) => {
     if (wbState.mode !== 'grid' || wbState.rows.length === 0) return;
     const rect = cvPreview.getBoundingClientRect();
-    const x = ((ev.clientX - rect.left) / rect.width) * wbState.width;
-    const y = ((ev.clientY - rect.top) / rect.height) * wbState.height;
+    const x = ((clientX - rect.left) / rect.width) * wbState.width;
+    const y = ((clientY - rect.top) / rect.height) * wbState.height;
     const c = Math.max(0, Math.min(wbState.width - 1, Math.floor(x)));
     const r = Math.max(0, Math.min(wbState.height - 1, Math.floor(y)));
     const qIdx = r * wbState.width + c;
@@ -1804,6 +1935,13 @@ function initWorkbenchTab(): void {
     renderWorkbenchResults(document.getElementById('wb-audit-box')!.innerHTML);
     (document.getElementById('sel-preview-band') as HTMLSelectElement).value = 'similarity';
     drawWorkbenchPreview();
+  };
+  cvPreview.addEventListener('dblclick', (ev) => runSimilarityAtClientPoint(ev.clientX, ev.clientY));
+  cvPreview.addEventListener('click', (ev) => {
+    const isCoarseTouch = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
+    if (isCoarseTouch) {
+      runSimilarityAtClientPoint(ev.clientX, ev.clientY);
+    }
   });
 
   // Seeded K-Means button
@@ -2305,9 +2443,8 @@ function mountOrUpdateMarimo(forceReload = false): void {
 
   const toggleBtn = document.getElementById('btn-toggle-marimo-code') as HTMLButtonElement | null;
   if (toggleBtn) {
-    toggleBtn.textContent = routeState.showCode
-      ? 'Hide Python Code (App View)'
-      : 'Show & Edit Python Code';
+    const p = getPack(currentLang);
+    toggleBtn.textContent = routeState.showCode ? p.t3HideCodeBtn : p.t3ShowCodeBtn;
   }
 
   const activeScenario = routeState.scenario ?? 'monsoon_0s2';
@@ -2500,6 +2637,7 @@ function initLetterTab(): void {
 
 interface StudyTabController {
   applyRoute: (r: ExplorerRouteState) => void;
+  refreshLanguage: () => void;
 }
 
 function initStudyTab(navigateToHash: (hash: string) => void): StudyTabController {
@@ -2517,19 +2655,7 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
     if (sync) syncBrowserHash({ tab: 'study', view: mode });
 
     if (mode === 'plain') {
-      wrap.innerHTML = `
-        <table>
-          <thead><tr><th>Real-World Test (120 Sites, 8 Streams)</th><th>Verified Result (Mean Site Score Tested; Pooled Labeled Separately)</th><th>Honest Verdict</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Monsoon Cloud Blackout (0-S2)</strong><br/>48 Indian test sites (32 expansion-only)</td><td><code>ZeroAccount_AllWeather_22D</code> (6.20 MiB mixed med., n=103) lifted mean site F1 <code>0.1840 &rarr; 0.2687</code> (45/48 sites; pooled <code>0.2754 &rarr; 0.3730</code>; non-ALOS terrain+roads alone +0.0527; Wave-3 reanalysis). Core <code>2026 NISAR</code> stack (zero ALOS) lifted 15/16 sites (<code>0.1553 &rarr; 0.2313</code>).</td><td><span class="pill pill-ok">Confirmed Win (P2.1 &amp; P5.2)</span></td></tr>
-            <tr><td><strong>Retrospective 5 cm Topsoil Moisture</strong><br/>12 USCRN stations, 164 passes</td><td>12 zero-training NISAR stats beat a 752,545-param neural encoder on 11/12 stations (site RMSE <code>0.1061</code> vs <code>0.1319 m³/m³</code>, <code>H2.3 p_holm = 0.00391</code>). Retrospective multi-sensor fusion cut site RMSE <code>0.1249 &rarr; 0.0893</code> (<code>0.0941</code> without <code>GWETTOP</code>; pooled <code>0.0870</code> vs NASA <code>200 m SME2</code> <code>0.1175</code> on n=70; past-only <code>Met_Causal_8D</code> alone: <code>0.1012</code>).</td><td><span class="pill pill-ok">Confirmed Win (H2.3 &amp; P2.4)</span></td></tr>
-            <tr><td><strong>Lightweight Laptop Model (2B-S)</strong><br/>48 Indian test sites (32 expansion-only)</td><td><code>ICC(ZeroAccount_Fine_32D)</code> lifted <code>2B-S</code> mean site F1 <code>0.3537 &rarr; 0.3798</code> (44/48 sites; 30/32 expansion-only; pooled <code>0.5216 &rarr; 0.6057</code>) in 3.7–13.1 KB self-contained bundles. Unprojected plugins already reach <code>0.3764</code> (87% of gain); incremental ICC (+0.0034, p_raw = 0.11394) remains uncertain.</td><td><span class="pill pill-ok">Confirmed Win (P6.3 p_holm = 0.00006)</span></td></tr>
-            <tr><td><strong>Forest Canopy Height (GEDI RH100)</strong><br/>15 Indian test sites (5,224 10 m cells)</td><td><code>GeoPlugin_Fine_38D</code> raised mean within-site Spearman <code>rho</code> <code>0.2153 &rarr; 0.3270</code> across 15/15 sites (descriptive pooled R² <code>0.1268 &rarr; 0.3283</code>, RMSE <code>8.58 &rarr; 7.53 m</code>). Plugin-only matches <code>rho</code> (<code>0.3328</code>), while <code>2B-L</code> lowers RMSE.</td><td><span class="pill pill-ok">Confirmed Win (P2.3 p_holm = 0.00031)</span></td></tr>
-            <tr><td><strong>Pan-India Surface Water (JRC 1984–2024)</strong><br/>48 Indian test sites</td><td>Within-tile ICC centring moved 31–34/48 sites positively (<code>p_raw = 0.0104–0.0136</code>), but missed 6-test Holm (<code>p_holm = 0.0522–0.0544</code>).</td><td><span class="pill pill-warn">Not Confirmed</span></td></tr>
-            <tr><td><strong>Coarse Weather, FiLM &amp; Stale Crops</strong><br/>Provisional design guardrails</td><td>Uncentred coarse Class II layers hurt site F1 (<code>0.3188 &rarr; 0.1957</code>); 500-iter FiLM failed to converge on 6/6 fits; 2021–22 crop labels on 2026 radar (B=2 sites) degraded transfer (<code>0.1725 &rarr; 0.1461</code>).</td><td><span class="pill pill-no">Honest Negative / Guardrail</span></td></tr>
-          </tbody>
-        </table>
-      `;
+      wrap.innerHTML = getPack(currentLang).t5ScoreOverviewHtml;
       return;
     }
 
@@ -2537,19 +2663,19 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
       const rows = studySummary?.icc_bounds_table ?? [];
       wrap.innerHTML = `
         <table>
-          <thead><tr><th>Plugin</th><th>Spatial Class</th><th>Support (m)</th><th>Core 36 Mean / Max ICC</th><th>Pan-India 108 Mean / Max ICC</th><th>Direct Bound (&lt;1000 m, ICC&lt;0.50)</th><th>Recommended Mode</th></tr></thead>
+          <thead><tr><th>${currentLang === 'hi' ? 'डेटा स्रोत (प्लगइन)' : 'Data Stream (Plugin)'}</th><th>${currentLang === 'hi' ? 'श्रेणी' : 'Layer Type'}</th><th>${currentLang === 'hi' ? 'पिक्सेल दायरा (m)' : 'Native Scale (m)'}</th><th>Core 36 Mean / Max ICC</th><th>Pan-India 108 Mean / Max ICC</th><th>${currentLang === 'hi' ? 'सीधा जोड़ (<1 km, ICC<0.50)' : 'Direct Safe (<1 km, ICC<0.50)'}</th><th>${currentLang === 'hi' ? 'अनुशंसित उपयोग' : 'Recommended Attachment'}</th></tr></thead>
           <tbody>
             ${rows
               .map(
                 (r) => `
               <tr>
-                <td><code>${r.plugin_id}</code></td>
-                <td>${r.spatial_class}</td>
+                <td><strong>${getStreamAlias(r.plugin_id, currentLang)}</strong><br/><code style="font-size:11px;">${r.plugin_id}</code></td>
+                <td>${getSpatialClassAlias(r.spatial_class, currentLang)}</td>
                 <td>${r.native_support_radius_m.toLocaleString()}</td>
                 <td>${r.core36_mean_icc.toFixed(3)} / ${r.core36_max_icc.toFixed(3)}</td>
                 <td>${r.pan108_mean_icc !== null ? `${r.pan108_mean_icc.toFixed(3)} / ${r.pan108_max_icc?.toFixed(3)}` : 'N/A (core)'}</td>
-                <td><span class="pill ${r.direct_bound_pass ? 'pill-ok' : 'pill-warn'}">${r.direct_bound_pass ? 'PASS' : 'AUDIT / CAUSAL'}</span></td>
-                <td><code>${r.recommended_mode}</code></td>
+                <td><span class="pill ${r.direct_bound_pass ? 'pill-ok' : 'pill-warn'}">${r.direct_bound_pass ? (currentLang === 'hi' ? 'सीधा सुरक्षित' : 'DIRECT SAFE') : (currentLang === 'hi' ? 'टाइल-केंद्रित / पूर्व-मौसम' : 'CENTRE / CAUSAL')}</span></td>
+                <td>${getRecommendedModeAlias(r.recommended_mode, currentLang)}</td>
               </tr>
             `,
               )
@@ -2563,17 +2689,17 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
     const tests = studySummary?.primary_tests ?? [];
     wrap.innerHTML = `
       <table>
-        <thead><tr><th>Fam</th><th>Locked Primary Test ID</th><th>Metric</th><th>Sites (B)</th><th>Mean Site (Base &rarr; Cand)</th><th>Site Delta [95% CI]</th><th>Pooled (Base &rarr; Cand)</th><th>Better</th><th>p_raw / p_holm</th><th>Outcome</th></tr></thead>
+        <thead><tr><th>${currentLang === 'hi' ? 'समूह' : 'Family'}</th><th>${currentLang === 'hi' ? 'क्या परखा गया (लॉक परीक्षण)' : 'What Was Tested (Locked ID)'}</th><th>Metric</th><th>Sites</th><th>Site Mean (Base &rarr; Cand)</th><th>Delta [95% CI]</th><th>Pooled (Base &rarr; Cand)</th><th>Better</th><th>p_raw / p_holm</th><th>${currentLang === 'hi' ? 'निष्कर्ष' : 'Verdict'}</th></tr></thead>
         <tbody>
           ${tests
             .map((t) => {
-              const cls = t.outcome === 'WIN_HOLM' ? 'pill-ok' : t.outcome === 'LOSS_HOLM' ? 'pill-no' : 'pill-warn';
+              const outFmt = formatPrimaryOutcome(t.test_id, t.outcome, currentLang);
               const siteStr = t.site_base != null && t.site_cand != null ? `${t.site_base.toFixed(4)} &rarr; ${t.site_cand.toFixed(4)}` : 'Paired';
               const poolStr = t.pooled_base !== null && t.pooled_cand !== null ? `${t.pooled_base.toFixed(4)} &rarr; ${t.pooled_cand.toFixed(4)}${t.sign_reversal ? ' [rev]' : ''}` : 'N/A';
               return `
               <tr>
                 <td><code>${t.family}</code></td>
-                <td><code>${t.test_id}</code></td>
+                <td><strong>${getPrimaryTestAlias(t.test_id, currentLang)}</strong><br/><code style="font-size:10.8px; color:var(--muted);">${t.test_id}</code></td>
                 <td>${t.metric}</td>
                 <td>${t.n_blocks}</td>
                 <td>${siteStr}</td>
@@ -2581,7 +2707,7 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
                 <td>${poolStr}</td>
                 <td>${t.sites_better}/${t.n_blocks}</td>
                 <td>${t.p_raw.toFixed(5)} / <strong>${t.p_holm.toFixed(5)}</strong></td>
-                <td><span class="pill ${cls}">${t.outcome}</span></td>
+                <td><span class="pill ${outFmt.pillClass}">${outFmt.label}</span></td>
               </tr>
             `;
             })
@@ -2607,17 +2733,9 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
   // Task Suitability Advisor
   const selUse = document.getElementById('sel-usecase') as HTMLSelectElement;
   const advOut = document.getElementById('advisory-output')!;
-  const advisories: Record<string, { cls: string; badge: string; body: string }> = {
-    soil: { cls: 'go', badge: 'CONFIRMED RETROSPECTIVE WIN (H2.3 & P2.4)', body: 'In our retrospective USCRN 5 cm benchmark (annual 2026 host/radar context + pre-overpass MERRA-2), zero-training NISAR_Stats_12D beats the 752,545-param neural encoder (0.1061 vs 0.1319 m³/m³ site RMSE, 11/12, H2.3 p_holm = 0.00391). Multi-sensor fusion lowers site RMSE from 0.1249 to 0.0893 m³/m³ (11/12, P2.4 p_holm = 0.00293; 0.0941 without modeled GWETTOP; pooled 0.0870 vs NASA 200 m L3_SME2 0.1175 on n = 70 frames). Note past-only Met_Causal_8D alone reaches 0.1012 site RMSE (p_raw = 0.44482 vs full stack).' },
-    monsoon: { cls: 'go', badge: 'CONFIRMED WIN ACROSS 48 INDIAN LANDSCAPES (P2.1 & P5.2)', body: 'Under controlled 0-S2 monsoon optical removal, ZeroAccount_AllWeather_22D (6.20 MiB mixed median across n = 103 tiles, zero keys) lifted mean site Macro-F1 from 0.1840 to 0.2687 across 45 of 48 test sites (pooled 0.2754 -> 0.3730, p_holm = 0.00006; 30/32 expansion-only sites; non-ALOS terrain+roads alone add +0.0527). On core 16 sites with 2026 NISAR (zero ALOS), P2.1 lifted 15/16 sites (0.1553 -> 0.2313, p_holm = 0.00037).' },
-    wc2bs: { cls: 'go', badge: 'CONFIRMED WIN FOR LIGHTWEIGHT 2B-S MODEL (P4.1 & P6.3)', body: 'Attaching ICC-projected ZeroAccount_Fine_32D lifted 2B-S mean site Macro-F1 from 0.3537 to 0.3798 across 44 of 48 test sites (pooled 0.5216 -> 0.6057, P6.3 p_holm = 0.00006; 30/32 expansion-only) in 3.7–13.1 KB self-contained .safetensors bundles. Matched unprojected plugins already reach 0.3764 (+0.0227, 87% of the gain), while the incremental effect of within-tile ICC centring (+0.0034, p_raw = 0.11394) remains uncertain.' },
-    canopy: { cls: 'go', badge: 'CONFIRMED WIN ON 15/15 FOREST SITES (P2.3)', body: 'Across 15 evaluable Indian test sites (5,224 10 m cell observations derived from GEDI L4A V3 footprints), GeoPlugin_Fine_38D raised mean within-site RH100 Spearman rho from 0.2153 to 0.3270 (15/15 sites, p_holm = 0.00031; descriptive pooled R² 0.1268 -> 0.3283, RMSE 8.58 -> 7.53 m). Plugin-only matches within-site rho (0.3328), while 2B-L lowers pooled RMSE.' },
-    jrc: { cls: 'caution', badge: 'NOT CONFIRMED AFTER ICC PROJECTION (JRC 1984–2024)', body: 'Unprojected Landsat regional Kelvin channels (max ICC = 0.828 across 108 sites; 0.836 on 48 train sites) degraded JRC surface-water transfer. Within-tile ICC centring moved 31–34 of 48 sites positively (p_raw = 0.01044–0.01360), yet missed 6-test Holm (p_holm = 0.05220–0.05440) and is not confirmed.' },
-    coarse: { cls: 'stop', badge: 'PROVISIONAL GUARDRAIL — AUDIT SITE ICC BEFORE ATTACHMENT', body: 'Uncentred coarse Class II layers (Met_Annual_10D, TROPOMI_NO2_6D, Elev_ASL_1D, ICC >= 0.78) lowered core WorldCover mean site F1 from 0.3188 to 0.1957 (pooled 0.4985 -> 0.4321). Site centring recovered 0.3079 (+0.1122, P3.1 p_holm = 0.01016, still below 2B-L alone).' },
-    old_crop: { cls: 'stop', badge: 'NOT RECOMMENDED — STALE LABELS ON 2 TEST SITES', body: 'Pairing 2026 radar with 2021–2022 AgriFieldNet crop labels on B = 2 test sites degraded pooled transfer (0.1725 -> 0.1461 / 0.0314). Two test sites cannot isolate crop rotation from label age, alignment error, or regional shift; evaluate with same-season labels.' },
-  };
   const renderAdv = (sync = false) => {
-    const it = advisories[selUse.value] ?? advisories.soil;
+    const pack = getPack(currentLang);
+    const it = pack.t5Advisories[selUse.value] ?? pack.t5Advisories.soil;
     advOut.className = `advisory-box ${it.cls}`;
     advOut.innerHTML = `<strong>${it.badge}</strong><p style="margin:6px 0 0;">${it.body}</p>`;
     if (sync) syncBrowserHash({ tab: 'study', usecase: selUse.value as ExplorerRouteState['usecase'] });
@@ -2648,9 +2766,10 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
     const dl = blocks * cfg.dl;
     const cpuMin = (blocks * cfg.cpu) / 60;
     const phone = blocks * cfg.phone;
+    const pack = getPack(currentLang);
     document.getElementById('planner-stats')!.innerHTML = `
-      <div class="stat-tile"><div class="stat-label">Plugin Volume (Mixed Raster+HTTP)</div><div class="stat-value">${dl >= 1024 ? `${(dl / 1024).toFixed(2)} GiB` : `${dl.toFixed(1)} MiB`}</div><div class="stat-note">${(km * km).toLocaleString()} km² · excludes host TESSERA download</div></div>
-      <div class="stat-tile"><div class="stat-label">Plugin CPU &amp; Stored Tile</div><div class="stat-value">${cpuMin < 1 ? `${Math.round(cpuMin * 60)} s` : `${cpuMin.toFixed(1)} min`} / ${phone.toFixed(1)} MB</div><div class="stat-note">Zero GPU · &lt;1 ms linear readout</div></div>
+      <div class="stat-tile"><div class="stat-label">${pack.t5PlannerVolLabel}</div><div class="stat-value">${dl >= 1024 ? `${(dl / 1024).toFixed(2)} GiB` : `${dl.toFixed(1)} MiB`}</div><div class="stat-note">${pack.t5PlannerVolNote((km * km).toLocaleString())}</div></div>
+      <div class="stat-tile"><div class="stat-label">${pack.t5PlannerCpuLabel}</div><div class="stat-value">${cpuMin < 1 ? `${Math.round(cpuMin * 60)} s` : `${cpuMin.toFixed(1)} min`} / ${phone.toFixed(1)} MB</div><div class="stat-note">${pack.t5PlannerCpuNote}</div></div>
     `;
     document.getElementById('cli-preview')!.textContent = (
       selStack.value === 'nisar_fine38'
@@ -2822,40 +2941,45 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
     },
   ];
   const mediaEl = document.getElementById('media-gallery')!;
-  mediaEl.innerHTML = items
-    .map(
-      (it, idx) => `
+  const renderMediaGallery = () => {
+    const pack = getPack(currentLang);
+    mediaEl.innerHTML = items
+      .map(
+        (it, idx) => `
       <div class="media-card">
         <img src="./media/${it.file}" alt="${it.title}" loading="lazy" />
         <div class="media-card-body">
           <strong>${it.title}</strong>
           <p style="margin:4px 0 8px; color:var(--muted);">${it.desc}</p>
           <div class="btn-row" style="margin:6px 0 0; gap:6px;">
-            <a class="btn-link-share" href="./media/${it.file}" download="${it.file}" style="text-decoration:none;">Download ${it.file.endsWith('.gif') ? 'GIF' : 'PNG'}</a>
-            <button class="btn-link-share media-copy-caption-btn" data-media-idx="${idx}" title="Copy ready-to-paste caption & attribution for news articles or social posts">Copy News/Social Caption</button>
-            <button class="btn-link-share media-open-lesson-btn" data-hash="${it.lessonHash}" title="Open the matching interactive tutorial lesson">Open Interactive Lesson &rarr;</button>
+            <a class="btn-link-share" href="./media/${it.file}" download="${it.file}" style="text-decoration:none;">${it.file.endsWith('.gif') ? pack.t5DlGif : pack.t5DlPng}</a>
+            <button class="btn-link-share media-copy-caption-btn" data-media-idx="${idx}" title="Copy ready-to-paste caption & attribution for news articles or social posts">${pack.t5CopyCaption}</button>
+            <button class="btn-link-share media-open-lesson-btn" data-hash="${it.lessonHash}" title="Open the matching interactive tutorial lesson">${pack.t5OpenLesson}</button>
           </div>
         </div>
       </div>
     `,
-    )
-    .join('');
+      )
+      .join('');
 
-  mediaEl.querySelectorAll<HTMLButtonElement>('.media-copy-caption-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const item = items[Number(btn.dataset.mediaIdx)];
-      if (!item) return;
-      try { await navigator.clipboard.writeText(item.caption); } catch { /* ignore */ }
-      const prev = btn.textContent;
-      btn.classList.add('copied');
-      btn.textContent = 'Caption Copied!';
-      setTimeout(() => { btn.classList.remove('copied'); btn.textContent = prev; }, 1600);
+    mediaEl.querySelectorAll<HTMLButtonElement>('.media-copy-caption-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const item = items[Number(btn.dataset.mediaIdx)];
+        if (!item) return;
+        try { await navigator.clipboard.writeText(item.caption); } catch { /* ignore */ }
+        const pNow = getPack(currentLang);
+        const prev = btn.textContent;
+        btn.classList.add('copied');
+        btn.textContent = pNow.t5CaptionCopied;
+        setTimeout(() => { btn.classList.remove('copied'); btn.textContent = prev; }, 1600);
+      });
     });
-  });
 
-  mediaEl.querySelectorAll<HTMLButtonElement>('.media-open-lesson-btn').forEach((btn) => {
-    btn.addEventListener('click', () => navigateToHash(btn.dataset.hash!));
-  });
+    mediaEl.querySelectorAll<HTMLButtonElement>('.media-open-lesson-btn').forEach((btn) => {
+      btn.addEventListener('click', () => navigateToHash(btn.dataset.hash!));
+    });
+  };
+  renderMediaGallery();
 
   return {
     applyRoute(r: ExplorerRouteState) {
@@ -2867,6 +2991,20 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
       if (r.km !== undefined) inKm.value = String(r.km);
       if (r.stack) selStack.value = r.stack;
       if (r.km !== undefined || r.stack) updatePlanner(false);
+    },
+    refreshLanguage() {
+      const pack = getPack(currentLang);
+      Array.from(selUse.options).forEach((opt) => {
+        if (pack.t5GoalOptions[opt.value]) opt.textContent = pack.t5GoalOptions[opt.value];
+      });
+      Array.from(selStack.options).forEach((opt) => {
+        const k = opt.value as 'za_aw22' | 'za_fine32' | 'nisar_fine38';
+        if (pack.t5StackOptions[k]) opt.textContent = pack.t5StackOptions[k];
+      });
+      renderScorecard(currentView, false);
+      renderAdv(false);
+      updatePlanner(false);
+      renderMediaGallery();
     },
   };
 }
@@ -2885,6 +3023,17 @@ async function loadVerifiedBundles(): Promise<void> {
 }
 
 async function boot(): Promise<void> {
+  // Detect initial language from URL hash/search or saved preference
+  const initParsed = parseExplorerRoute(window.location.hash, window.location.search);
+  let savedLang: LangId = 'en';
+  try {
+    const stored = localStorage.getItem('geoplugin_lang');
+    if (stored === 'hi' || stored === 'en') savedLang = stored;
+  } catch { /* ignore */ }
+  currentLang = initParsed.lang ?? savedLang;
+  routeState.lang = currentLang;
+  document.documentElement.lang = currentLang;
+
   renderAppShell();
   const setLens = setupAudienceLens();
   const activateTab = setupTabs((tabId) => {
@@ -2913,6 +3062,109 @@ async function boot(): Promise<void> {
     applyRouteFromLocation(h, '');
   });
 
+  const tourCtrl: TourAndHelpController = initTourAndHelp({
+    getLang: () => currentLang,
+    activateTab,
+  });
+
+  // Home Quick-Start Launchpad tiles & Brand Home link
+  document.getElementById('lnk-brand-home')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    activateTab('physics', false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-qs-action]').forEach((tile) => {
+    tile.addEventListener('click', () => {
+      const act = tile.dataset.qsAction;
+      if (act === 'scroll-3d') {
+        focusSectionById('card-3d-stack');
+      } else if (act === 'tab-workbench') {
+        activateTab('workbench', false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (act === 'tab-marimo') {
+        openMarimoWithState({ lesson: '1', scenario: 'monsoon_0s2', marimoColorBy: 'channel', marimoChannel: 'alos_rvi_l' });
+      } else if (act === 'tab-letter') {
+        activateTab('letter', false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  });
+
+  // Bilingual EN / HI switcher
+  const applyLanguage = (lang: LangId, syncHash = true) => {
+    currentLang = lang;
+    routeState.lang = lang;
+    document.documentElement.lang = lang;
+    try { localStorage.setItem('geoplugin_lang', lang); } catch { /* ignore */ }
+
+    const pack = getPack(lang);
+    document.getElementById('btn-lang-en')?.classList.toggle('active', lang === 'en');
+    document.getElementById('btn-lang-en')?.setAttribute('aria-pressed', String(lang === 'en'));
+    document.getElementById('btn-lang-hi')?.classList.toggle('active', lang === 'hi');
+    document.getElementById('btn-lang-hi')?.setAttribute('aria-pressed', String(lang === 'hi'));
+
+    document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+      const key = el.dataset.i18n as keyof typeof pack;
+      const val = pack[key];
+      if (typeof val === 'string') el.textContent = val;
+    });
+    document.querySelectorAll<HTMLElement>('[data-i18n-html]').forEach((el) => {
+      const key = el.dataset.i18nHtml as keyof typeof pack;
+      const val = pack[key];
+      if (typeof val === 'string') el.innerHTML = val;
+    });
+    document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.dataset.i18nPlaceholder as keyof typeof pack;
+      const val = pack[key];
+      if (typeof val === 'string') el.placeholder = val;
+    });
+
+    // Update Marimo lesson pills & toggle code button label
+    document.querySelectorAll<HTMLButtonElement>('.marimo-lesson-btn').forEach((btn) => {
+      const lid = btn.dataset.lesson as MarimoLessonId;
+      if (pack.t3LessonPills[lid]) btn.textContent = pack.t3LessonPills[lid];
+    });
+    const toggleBtn = document.getElementById('btn-toggle-marimo-code') as HTMLButtonElement | null;
+    if (toggleBtn) {
+      toggleBtn.textContent = routeState.showCode ? pack.t3HideCodeBtn : pack.t3ShowCodeBtn;
+    }
+
+    // Update 60-Second Story Strip, Letter body, Role message, Physics/Workbench/Study tabs, Tour/Tooltips, and active Marimo iframe
+    const storyGrid = document.getElementById('story-60sec-grid');
+    if (storyGrid) {
+      storyGrid.innerHTML = pack.story60Cards
+        .map(
+          (sc) => `
+        <div class="story-60sec-card">
+          <span class="story-60sec-badge">${sc.badge}</span>
+          <h3>${sc.title}</h3>
+          <p>${sc.body}</p>
+        </div>
+      `,
+        )
+        .join('');
+    }
+    const letterEl = document.getElementById('letter-body');
+    if (letterEl) {
+      letterEl.innerHTML = pack.t4LetterBodyHtml(SDK_REPO_URL, ZENODO_URL, ZENODO_DOI, CANONICAL_URL);
+    }
+    setLens(routeState.lens ?? 'all', true);
+    physicsCtrl.refreshLanguage();
+    if (wbState.mode !== 'none') {
+      renderWorkbenchResults(document.getElementById('wb-audit-box')?.innerHTML ?? '');
+    }
+    studyCtrl.refreshLanguage();
+    tourCtrl.refreshLanguage();
+
+    if (syncHash) syncBrowserHash({ lang });
+    if (routeState.tab === 'marimo' || marimoCurrentUrl) {
+      mountOrUpdateMarimo(true);
+    }
+  };
+
+  document.getElementById('btn-lang-en')?.addEventListener('click', () => applyLanguage('en', true));
+  document.getElementById('btn-lang-hi')?.addEventListener('click', () => applyLanguage('hi', true));
+
   // Global header Copy Direct Link button
   document.getElementById('btn-copy-current-link')!.addEventListener('click', (ev) => {
     copyShareUrlWithFeedback(ev.currentTarget as HTMLButtonElement, routeState);
@@ -2924,9 +3176,10 @@ async function boot(): Promise<void> {
       const slug = btn.dataset.shareShortcut!;
       const fullUrl = `${CANONICAL_URL}/#${slug}`;
       try { await navigator.clipboard.writeText(fullUrl); } catch { /* ignore */ }
+      const pNow = getPack(currentLang);
       const prev = btn.textContent;
       btn.classList.add('copied');
-      btn.textContent = 'Link Copied!';
+      btn.textContent = pNow.linkCopiedBtn;
       setTimeout(() => { btn.classList.remove('copied'); btn.textContent = prev; }, 1500);
     });
   });
@@ -2940,6 +3193,9 @@ async function boot(): Promise<void> {
       nextRoute.lesson = matched?.lesson;
     }
     routeState = nextRoute;
+    if (parsed.lang && parsed.lang !== currentLang) {
+      applyLanguage(parsed.lang, false);
+    }
     if (parsed.lens) setLens(parsed.lens, true);
     activateTab(parsed.tab, true);
 
@@ -2969,6 +3225,16 @@ async function boot(): Promise<void> {
 
     if (parsed.section) focusSectionById(parsed.section);
   };
+
+  // Warm local self-hosted Devanagari webfont weights asynchronously
+  if (typeof document !== 'undefined' && 'fonts' in document) {
+    void Promise.allSettled([
+      document.fonts.load('400 14px "Noto Sans Devanagari"'),
+      document.fonts.load('600 14px "Noto Sans Devanagari"'),
+      document.fonts.load('700 14px "Noto Sans Devanagari"'),
+      document.fonts.load('700 24px "Noto Sans Devanagari"'),
+    ]);
+  }
 
   applyRouteFromLocation(window.location.hash, window.location.search);
   window.addEventListener('hashchange', () => {

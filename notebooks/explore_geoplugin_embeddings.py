@@ -541,6 +541,217 @@ def _(np):
         },
     ]
 
+    TUTORIAL_LESSONS_HI: dict[str, dict] = {
+        "1": {
+            "title": "चरण 1 / 6 — तरंग की लंबाई तय करती है कि उपग्रह क्या देख सकता है (मानसून बादल अवरोध)",
+            "short": "चरण 1: तीन आँखें और मानसून बादल",
+            "story": (
+                "कल्पना कीजिए कि आप किसी कमरे के बाहर खड़े हैं और भीतर संगीत बज रहा है। तीखी ऊँची आवाज़ दीवार से टकराकर "
+                "रुक जाती है, जबकि गहरी भारी बास तरंग दीवार के पार सीधी चली जाती है। तरंगों का यही नियम आसमान में घूम रहे "
+                "हर उपग्रह पर लागू होता है।\n\n"
+                "जून से अक्टूबर तक भारत के मानसून में साधारण कैमरे जैसे **Sentinel-2** बहुत छोटी प्रकाश तरंगों "
+                "(`0.5-2.2 माइक्रोमीटर`) का उपयोग करते हैं — इसलिए घने बादलों के आगे तस्वीर सप्ताहों तक सफ़ेद हो जाती है। "
+                "**Sentinel-1** `5.55 cm` का रडार भेजता है जो बादलों के पार तो जाता है, पर ऊपरी पत्तियों से टकराकर लौट आता है। "
+                "**NASA-ISRO NISAR** और **ALOS** `24.2 cm` (लगभग एक स्कूल स्केल जितनी लंबी) L-बैंड तरंगों का उपयोग करते हैं — "
+                "जो बादलों और ऊपरी पत्तियों दोनों के पार जाकर पेड़ों के तनों, खड़े पानी और ऊपरी `5 cm` गीली मिट्टी को महसूस करती हैं।"
+            ),
+            "try_now": (
+                "1. नीचे **नियंत्रण 2 (Feature Space)** में `TESSERA v2.0 Alone` और `TESSERA + ChannelICCProjector GeoPlugins` के बीच बदलकर देखें।\n"
+                "2. **Dual-Block Plugin Gain (`tau`)** स्लाइडर को `0.00` से `1.00` तक खिसकाएँ और देखें कि 2D बिंदु-मानचित्र और लाइव Macro-F1 स्कोर कैसे बढ़ते हैं।\n"
+                "3. रंग चुनने वाले बॉक्स में `Ground-Truth Class` और `Focus Added Number (alos_rvi_l)` बदलकर देखें कि बिना धूप की तस्वीरों के भी रडार जंगल, खेती और पानी को कैसे अलग करता है।"
+            ),
+            "verified": (
+                "**सत्यापित 120-क्षेत्र अध्ययन (`P5.2` व `P2.1`):** 48 भारतीय परीक्षण क्षेत्रों (`478,181` पिक्सेल) में पूर्ण "
+                "`0-S2` मानसून बादल अवरोध के भीतर 22 मुफ़्त ऑल-वेदर अंक (`6.20 MiB` औसत प्रति `11 km` खंड) जोड़ने पर "
+                "**48 में से 45 क्षेत्रों** में सटीकता बढ़ी (`0.1840 -> 0.2687`, पूल्ड `0.2754 -> 0.3730`, Holm `p = 0.00006`; "
+                "केवल ढलान और सड़क से `+0.0527`)। मुख्य `2026 NISAR` ने **16 में से 15 क्षेत्रों** में सुधार किया (`0.1553 -> 0.2313`, Holm `p = 0.00037`)।"
+            ),
+            "quiz_question": "अपनी समझ जाँचें: जुलाई के घने मानसूनी बादलों के नीचे जलमग्न धान के खेत में कौन-सी तरंग बादलों और ऊपरी पत्तियों दोनों के पार जाकर गीली मिट्टी को महसूस करती है?",
+            "quiz_options": [
+                "Sentinel-2 सूर्य-प्रकाश कैमरा (0.5-2.2 माइक्रोमीटर)",
+                "Sentinel-1 छोटी C-बैंड रडार तरंग (5.55 cm)",
+                "NASA-ISRO NISAR व ALOS की लंबी L-बैंड रडार तरंग (24.2 cm)",
+            ],
+            "quiz_answer": "NASA-ISRO NISAR व ALOS की लंबी L-बैंड रडार तरंग (24.2 cm)",
+            "quiz_explain": (
+                "बिल्कुल सही! जिस तरह गहरी बास तरंग दीवार के पार निकल जाती है, वैसे ही 24.2 cm की लंबी L-बैंड तरंग "
+                "बादल की बूँदों और छोटी पत्तियों के पार जाकर ऊपरी 5 cm गीली मिट्टी, खड़े पानी और तनों की सटीक जानकारी लाती है।"
+            ),
+        },
+        "2": {
+            "title": "चरण 2 / 6 — स्थिर विश्व मानचित्र पर नई भौतिक परतें जोड़ना (बिना बड़े AI को दोबारा ट्रेन किए)",
+            "short": "चरण 2: स्थिर मानचित्र + प्लगइन परतें",
+            "story": (
+                "**TESSERA v2.0** जैसे आधुनिक भू-मॉडल पूरे वर्ष के उपग्रह डेटा को ज़मीन के हर `10 m × 10 m` वर्ग के लिए "
+                "`128` स्थिर अंकों में सहेज देते हैं — मानो पूरी पृथ्वी का एक छपा हुआ एटलस तैयार हो। जब भी कोई नया उपग्रह "
+                "लॉन्च होता है, सामान्य धारणा यही होती है कि बड़े GPU क्लस्टर पर पूरे AI मॉडल को फिर से ट्रेन करना होगा।\n\n"
+                "हमने एक सीधा इंजीनियरिंग विकल्प परखा: **क्यों न स्थिर एटलस का एक भी वज़न न बदलें?** इसके बजाय ज़मीन की ढलान "
+                "(`Copernicus GLO-30`), स्थानीय सतह ठंडक (`Landsat Thermal`), सड़कें (`OpenStreetMap`) और L-बैंड रडार "
+                "(`NISAR`/`ALOS`) की पारदर्शी परतें ठीक उसी पूर्णांक `10 m` UTM ग्रिड पर साथ जोड़ दें और एक छोटा रैखिक रीडआउट फिट करें।"
+            ),
+            "try_now": (
+                "1. नीचे **नियंत्रण 5 (Active Added-Number Streams)** में किसी भी डेटा स्रोत को `x` से हटाकर और जोड़कर देखें।\n"
+                "2. नीचे **Which Active Added Numbers Helped TESSERA Most?** चार्ट में देखें कि किन भौतिक अंकों ने सबसे ज़्यादा योगदान दिया।\n"
+                "3. **नियंत्रण 2** को `Selected Added Plugin Numbers Alone` और `TESSERA + ChannelICCProjector` के बीच बदलकर तुलना करें।"
+            ),
+            "verified": (
+                "**सत्यापित 120-क्षेत्र अध्ययन (`P6.3` व लागत विवरण):** हल्के `28 MB` लैपटॉप मॉडल (`TESSERA 2B-S`) के साथ "
+                "`32` बिना-खाते भौतिक व सड़क अंक (`19.68 MiB` औसत प्रति टाइल) जोड़ने पर **48 में से 44 भारतीय क्षेत्रों** में सुधार हुआ "
+                "(`0.3537 -> 0.3798`, पूल्ड `0.5216 -> 0.6057`, Holm `p = 0.00006`)। तैयार `.safetensors` मॉडल फ़ाइलें केवल **`3.7 से 13.1 KB`** "
+                "की होती हैं और ऑफ़लाइन फ़ोन पर `1 मिलीसेकंड` से कम में चलती हैं।"
+            ),
+            "quiz_question": "अपनी समझ जाँचें: स्थिर TESSERA v2.0 के साथ प्रशिक्षित स्व-निहित GeoPlugin रीडआउट फ़ाइल (`.safetensors`) का आकार कितना होता है?",
+            "quiz_options": [
+                "लगभग 4 से 8 गीगाबाइट (क्लाउड GPU चाहिए)",
+                "लगभग 250 मेगाबाइट (वर्कस्टेशन चाहिए)",
+                "3.7 से 13.1 किलोबाइट (एक फ़ोन फ़ोटो से भी छोटी, ऑफ़लाइन < 1 ms में चलती है)",
+            ],
+            "quiz_answer": "3.7 से 13.1 किलोबाइट (एक फ़ोन फ़ोटो से भी छोटी, ऑफ़लाइन < 1 ms में चलती है)",
+            "quiz_explain": (
+                "सही उत्तर! चूँकि बड़ा मुख्य मॉडल पूरी तरह स्थिर रहता है, किसी भी कार्य के लिए केवल एक छोटी (3.7–13.1 KB) "
+                "रैखिक वज़न फ़ाइल सहेजनी और साझा करनी होती है।"
+            ),
+        },
+        "3": {
+            "title": "चरण 3 / 6 — क्षेत्रीय शॉर्टकट का जाल: भूगोल मशीन लर्निंग को कैसे धोखा देता है (Site ICC)",
+            "short": "चरण 3: क्षेत्रीय शॉर्टकट (ICC)",
+            "story": (
+                "यहाँ एक सूक्ष्म त्रुटि है जो अनेक भू-स्थानिक AI मॉडलों को चुपचाप बिगाड़ देती है। मान लीजिए आप ठंडे पंजाब/असम "
+                "और गर्म कच्छ के कच्चे सतही तापमान (`lst_k_mean_norm`) पर मॉडल ट्रेन करते हैं। मॉडल फ़सल के वाष्पीकरण की "
+                "स्थानीय ठंडक सीखने के बजाय एक आसान शॉर्टकट रट लेता है: *'गर्म मतलब कच्छ, ठंडा मतलब पंजाब।'* नए ज़िले में जाते ही यह नियम टूट जाता है।\n\n"
+                "**बिना एक भी लेबल देखे** इस शॉर्टकट को कैसे पकड़ें? **Site ICC** मापता है कि किसी अंक का कितना अंतर अलग-अलग "
+                "क्षेत्रों के *बीच* है बनाम एक ही टाइल के *भीतर*। क्षेत्रीय तापमान का `ICC = 0.836` (लगभग शुद्ध क्षेत्रीय जलवायु) है, "
+                "जबकि `210 m` स्थानीय ठंडक (`lst_local_anom_mean`) का `ICC = 0.00012` (शुद्ध स्थानीय भौतिकी) है। "
+                "**ChannelICCProjector** केवल `ICC >= 0.50` वाले अंकों से हर टाइल का बिना-लेबल औसत घटाता है, जिससे स्थानीय भौतिकी सुरक्षित रहती है।"
+            ),
+            "try_now": (
+                "1. नीचे **Site-ICC Audit** बार चार्ट में लाल डैश रेखा (`0.50`) देखें: नारंगी पट्टियाँ टाइल-केंद्रित होती हैं और हरी पट्टियाँ ज्यों की त्यों रहती हैं।\n"
+                "2. **ChannelICCProjector Threshold** स्लाइडर को `0.90` से `0.35` तक खिसकाकर प्रभाव देखें।\n"
+                "3. **नियंत्रण 9** में `lst_local_anom_mean` और `lst_k_mean_norm` बदलकर 2D मानचित्र में अंतर देखें।"
+            ),
+            "verified": (
+                "**सत्यापित 120-क्षेत्र अध्ययन (`P3.1`, `P4.3` व ईमानदार सीमा):** बिना-केंद्रित मोटे मौसम/ऊँचाई डेटा (`ICC >= 0.78`) ने "
+                "F1 को `0.3188` से गिराकर `0.1957` कर दिया था, जिसे टाइल-केंद्रित करने ने `+0.1122` सुधारा (`0.1957 -> 0.3079`, `13/16` क्षेत्र, Holm `p = 0.01016`)। "
+                "**ईमानदार टिप्पणी:** `2B-S` WorldCover पर बिना-प्रोजेक्ट प्लगइन अकेले ही `87%` लाभ (`+0.0227`) दे देते हैं, जबकि अतिरिक्त ICC सुधार (`+0.0034`, `p_raw = 0.114`) अनिश्चित है।"
+            ),
+            "quiz_question": "अपनी समझ जाँचें: बिना कोई लेबल देखे, 48 भारतीय क्षेत्रों में किसी तापमान चैनल का Site ICC = 0.84 आता है। यह किस बात की चेतावनी देता है?",
+            "quiz_options": [
+                "उपग्रह सेंसर खराब है और खाली मान दे रहा है",
+                "इस अंक का 84% अंतर अलग-अलग क्षेत्रों/राज्यों के बीच है न कि एक ही क्षेत्र के भीतर — इससे क्षेत्रीय रटंत का जोखिम है",
+                "हर क्षेत्र के 84% पिक्सेल पानी हैं",
+            ],
+            "quiz_answer": "इस अंक का 84% अंतर अलग-अलग क्षेत्रों/राज्यों के बीच है न कि एक ही क्षेत्र के भीतर — इससे क्षेत्रीय रटंत का जोखिम है",
+            "quiz_explain": (
+                "बिल्कुल ठीक! उच्च Site ICC बताता है कि वह अंक क्षेत्रीय पते की तरह काम कर रहा है। हर टाइल का अपना औसत "
+                "घटाने से क्षेत्रीय झुकाव हटता है और भीतर का असली भौतिक अंतर बना रहता है।"
+            ),
+        },
+        "4": {
+            "title": "चरण 4 / 6 — 12 सरल गणितीय सूत्र 7,52,545-पैरामीटर वाले न्यूरल मॉडल से बेहतर क्यों रहे (5 cm मिट्टी की नमी)",
+            "short": "चरण 4: 12 सूत्र बनाम 752k मॉडल",
+            "story": (
+                "अक्सर लोग मान लेते हैं कि बड़ा डीप-लर्निंग मॉडल हमेशा सरल गणित से जीतता है। हमने स्वयं 2026 NISAR रडार "
+                "श्रृंखलाओं पर `7,52,545`-पैरामीटर वाला न्यूरल एनकोडर ट्रेन किया — और उसकी सीधी तुलना **12 सरल गणितीय सारांशों** "
+                "(`NISAR_Stats_12D`: औसत, मौसमी उतार-चढ़ाव, वनस्पति अनुपात, ढलान सुधार और 12–36 दिन की ज़मीनी स्थिरता) से की, "
+                "ज़मीन में `5 cm` नीचे गड़े `12` वास्तविक USCRN सेंसर स्टेशनों (`164` पास) पर।\n\n"
+                "**12 में से 11 स्टेशनों पर 12 सरल अंक जीत गए!** क्यों? सामान्य कॉन्ट्रास्टिव न्यूरल नेटवर्क हर वेक्टर को "
+                "इकाई गोले (लंबाई `= 1`) पर दबा देते हैं, जिससे *वास्तविक डेसिबल तीव्रता* मिट जाती है। गीली मिट्टी में पानी का "
+                "डाइइलेक्ट्रिक गुणांक अधिक होने से रडार परावर्तन स्पष्ट रूप से बढ़ता है। वास्तविक भौतिक इकाइयाँ बचाकर, ढलान व "
+                "पूर्व-वर्षा जोड़ने पर `10 m` ग्रिड ने एक `200 m` आधिकारिक पिक्सेल को **`400` खेत-स्तरीय खानों** में अलग किया और "
+                "त्रुटि को आधिकारिक NASA `L3_SME2` से भी कम कर दिया।"
+            ),
+            "try_now": (
+                "1. नीचे 12 USCRN स्टेशनों के `164` वास्तविक 2026 रडार पास लोड हैं (`Leave-One-Station-Out` सत्यापन)।\n"
+                "2. **नियंत्रण 5** में **`MERRA-2 GWETTOP (Toggleable)`** को `x` से हटाएँ और लाइव `LOSO RMSE` देखें — बिना मॉडल नमी के भी त्रुटि बहुत कम रहती है।\n"
+                "3. `NISAR L-Band Backscatter` और `Causal Meteorology` को बारी-बारी चालू/बंद करके दोनों की भूमिका देखें।"
+            ),
+            "verified": (
+                "**सत्यापित 120-क्षेत्र अध्ययन (`H2.3`, `P2.4` व `D5`):** `NISAR_Stats_12D` ने **11/12 स्टेशनों** पर `752,545`-पैरामीटर "
+                "न्यूरल मॉडल को हराया (`0.1061` बनाम `0.1319 m^3/m^3`, Holm `p = 0.00391`)। मल्टी-सेंसर संयोजन ने औसत स्टेशन RMSE "
+                "को `0.1249` से **`0.0893 m^3/m^3`** किया (`11/12`, Holm `p = 0.00293`; बिना `GWETTOP` के **`0.0941`**)। समान गुणवत्ता "
+                "`bit-0` फ़्रेम (`n = 70`) पर `10 m` पूल्ड त्रुटि **`0.0870`** रही बनाम आधिकारिक `200 m` `L3_SME2` की `0.1175 m^3/m^3`।"
+            ),
+            "quiz_question": "अपनी समझ जाँचें: वास्तविक 5 cm मिट्टी-नमी सेंसरों पर 7,52,545-पैरामीटर वाला न्यूरल एनकोडर 12 सरल भौतिक अंकों से क्यों हार गया?",
+            "quiz_options": [
+                "क्योंकि 12 अंक 7,52,545 पैरामीटर से अधिक मेमोरी लेते हैं",
+                "क्योंकि इकाई-गोला नॉर्मलाइज़ेशन ने रडार की वास्तविक डेसिबल तीव्रता मिटा दी — जो मिट्टी की नमी का असली भौतिक संकेत है",
+                "क्योंकि L-बैंड रडार मिट्टी की नमी नहीं माप सकता",
+            ],
+            "quiz_answer": "क्योंकि इकाई-गोला नॉर्मलाइज़ेशन ने रडार की वास्तविक डेसिबल तीव्रता मिटा दी — जो मिट्टी की नमी का असली भौतिक संकेत है",
+            "quiz_explain": (
+                "बिल्कुल सही! इकाई-गोले पर प्रक्षेपण दिशा तो बचाता है, पर परिमाण (डेसिबल मान) हटा देता है — और रडार भौतिकी "
+                "में वही परिमाण गीली और सूखी मिट्टी का मुख्य अंतर बताता है।"
+            ),
+        },
+        "5": {
+            "title": "चरण 5 / 6 — 3D जंगल की ऊँचाई और ईमानदार सीमाएँ (जहाँ विज्ञान 'अभी नहीं' कहता है)",
+            "short": "चरण 5: 3D जंगल और ईमानदार सीमाएँ",
+            "story": (
+                "विश्वसनीय विज्ञान केवल सफलताएँ नहीं दिखाता — वह साफ़ बताता है कि कौन-सी सीमाएँ अभी बाकी हैं। "
+                "पहले पुष्ट परिणाम: `15` भारतीय वन क्षेत्रों (`5,224` `10 m` NASA GEDI लेज़र सेल) में ढलान व L-बैंड क्रॉस-पोल "
+                "रडार (`HV`) जोड़ने पर **सभी 15 के 15 वन क्षेत्रों** में भीतर-साइट ऊँचाई रैंकिंग बेहतर हुई (`Holm p = 0.00031`)।\n\n"
+                "अब उतनी ही ज़रूरी चार ईमानदार सीमाएँ:\n"
+                "- **सतही जल (`JRC 1984-2024`, 48 क्षेत्र):** टाइल-केंद्रित करने से `31/48` क्षेत्र सुधरे, पर 6-परीक्षण Holm सीमा (`p_holm = 0.0522`) पार नहीं हुई।\n"
+                "- **गैर-रैखिक FiLM गेटिंग (`Level2HostFiLM`):** 500 चरणों में 6 में से 0 बार अभिसरित हुआ और रैखिक वज़नों से पीछे रहा।\n"
+                "- **पुराने फ़सल लेबल (`B = 2` क्षेत्र):** 2026 रडार पर 2021–22 फ़सल सर्वे लगाने से प्रदर्शन गिरा (`0.173 -> 0.146`)।\n"
+                "- **सरल बेसलाइन:** मुख्य मानसून (`0.236` बनाम `0.231`) और वन रैंकिंग (`0.333` बनाम `0.327`) पर केवल भौतिक अंक भी मज़बूत रहे, जबकि `2B-L` ने वन RMSE (`8.06 -> 7.53 m`) घटाया।"
+            ),
+            "try_now": (
+                "1. नीचे 2D मानचित्र पर माउस खींचकर ढलान वाले वन बिंदुओं का एक समूह चुनें।\n"
+                "2. नीचे **Physical & Activity Fingerprint** चार्ट में देखें कि `slope_deg_norm`, `tri_norm` और `alos_hv_db_norm` एक साथ कैसे उभरते हैं।\n"
+                "3. **नियंत्रण 1** में `Surface Water Regimes (JRC)` चुनकर जल मानचित्रण का मामला स्वयं जाँचें।"
+            ),
+            "verified": (
+                "**सत्यापित 120-क्षेत्र अध्ययन (`P2.3`, `P5.5–P5.6`, `P6.1–P6.6`):** `GEDI RH100` वन ऊँचाई में Spearman `rho` "
+                "`0.2153` से `0.3270` बढ़ा (**15/15 क्षेत्र**, Holm `p = 0.00031`; पूल्ड `R^2` `0.1268 -> 0.3283`)। "
+                "सभी `36` लॉक परीक्षणों में: `10/26` मल्टी-सेंसर Holm जीत + `1/4` `H2` जीत, `0` नुकसान, `0.0` रिप्ले अंतर।"
+            ),
+            "quiz_question": "अपनी समझ जाँचें: जब अधिक जटिल दो-चरणीय गैर-रैखिक FiLM मॉडल की तुलना सरल रैखिक रीडआउट से की गई, तो क्या हुआ?",
+            "quiz_options": [
+                "FiLM ने सभी 36 परीक्षणों में सटीकता दोगुनी कर दी",
+                "FiLM 500 चरणों में सभी 6 परीक्षणों पर अभिसरित नहीं हुआ और सरल रैखिक रीडआउट से बेहतर नहीं निकला",
+                "FiLM को किसी प्रशिक्षण डेटा की ज़रूरत नहीं थी",
+            ],
+            "quiz_answer": "FiLM 500 चरणों में सभी 6 परीक्षणों पर अभिसरित नहीं हुआ और सरल रैखिक रीडआउट से बेहतर नहीं निकला",
+            "quiz_explain": (
+                "सही! ईमानदार नकारात्मक परिणाम प्रकाशित करने से अन्य शोध टीमों का समय और कंप्यूट संसाधन बचते हैं।"
+            ),
+        },
+        "6": {
+            "title": "चरण 6 / 6 — अपना प्रयोग स्वयं चलाएँ, लाइव Python बदलें और विज़ुअल किट साझा करें",
+            "short": "चरण 6: लाइव Python और मीडिया किट",
+            "story": (
+                "किसी भी वैज्ञानिक विचार की सच्ची समझ तब बनती है जब आप उसके पैरामीटर स्वयं बदलकर देखते हैं। अभी नीचे का लैब "
+                "हमारे सख्त **`D5` No-GWETTOP** परीक्षण पर सेट है: कोई मॉडल की गई मिट्टी-नमी नहीं, केवल वास्तविक 2026 NISAR "
+                "रडार अंक, ढलान, ओवरपास से पहले की वर्षा/VPD (`< floor(t_utc)`) और Landsat थर्मल डेटा।\n\n"
+                "**अब आपकी बारी:**\n"
+                "- **`Ctrl+.` / `⌘+.`** दबाएँ (या ऊपर **Python कोड देखें और संपादित करें** बटन चुनें) और ब्राउज़र में ही हर Python सेल देखें।\n"
+                "- `Ridge(alpha=10.0)` को बदलकर देखें, `PCA` को `t-SNE` करें, या टैब 2 से अपनी `.csv`/`.json` फ़ाइल अपलोड करें — autorun चालू है, इसलिए हर बदलाव तुरंत दोबारा चलेगा!\n"
+                "- सबसे नीचे **विज़ुअल और एनिमेशन किट** खोलकर सभी 6 GIF और 7 उच्च-गुणवत्ता PNG लेखों, कक्षाओं व सोशल मीडिया के लिए डाउनलोड करें।"
+            ),
+            "try_now": (
+                "1. **नियंत्रण 10** में `log1p_rain_prev_72h` को `[60, 100]` प्रतिशत पर खिसकाकर भारी वर्षा के बाद के पास अलग करें।\n"
+                "2. **नियंत्रण 3** को `t-SNE (Nonlinear Local Clusters)` पर बदलें और स्थानीय समूहों को बनते देखें।\n"
+                "3. `Ctrl+.` / `⌘+.` दबाकर कोई भी Python सेल संपादित करें — आपका ब्राउज़र CPU बदलाव को अपने-आप चला देगा।"
+            ),
+            "verified": (
+                "**सत्यापित `D5` No-GWETTOP जाँच व खुला शोध:** `MERRA-2 GWETTOP` हटाने पर भी USCRN 5 cm औसत स्टेशन RMSE "
+                "**`0.0941 m^3/m^3`** रहा (स्थिर TESSERA `0.1249` से काफ़ी कम)। सभी कोड, `.geoplugin.json`, 48-साइट Zenodo "
+                "डेटा (`10.5281/zenodo.25704963`) और EarthArXiv शोध पत्र (`10.31223/X5FV7Q`) `AGPL-3.0-or-later` / `CC BY 4.0` पर खुले हैं।"
+            ),
+            "quiz_question": "अपनी समझ जाँचें: D5 परीक्षण में मौसम डेटा को सख्ती से उपग्रह ओवरपास से पहले (< floor(t_utc)) तक सीमित क्यों रखा गया और GWETTOP हटाकर क्यों जाँचा गया?",
+            "quiz_options": [
+                "भविष्य के डेटा लीकेज को रोकने और यह सिद्ध करने के लिए कि परिणाम किसी छिपे मॉडल नमी उत्पाद पर निर्भर नहीं हैं",
+                "ताकि उपग्रह अधिक तेज़ी से घूमे",
+                "ताकि डाउनलोड फ़ाइलें बड़ी बनें",
+            ],
+            "quiz_answer": "भविष्य के डेटा लीकेज को रोकने और यह सिद्ध करने के लिए कि परिणाम किसी छिपे मॉडल नमी उत्पाद पर निर्भर नहीं हैं",
+            "quiz_explain": (
+                "बिल्कुल सही! समय-सीमा का सख्त पालन और वैकल्पिक मॉडल परतों को हटाकर परीक्षण करना ही विश्वसनीय विज्ञान की पहचान है।"
+            ),
+        },
+    }
+
     SCENARIO_TO_DEFAULT_LESSON: dict[str, str] = {
         "monsoon_0s2": "1",
         "worldcover_2bs": "2",
@@ -550,6 +761,69 @@ def _(np):
         "jrc_water": "5",
         "uscrn_no_gwettop": "6",
     }
+
+    CHANNEL_ALIASES_BILINGUAL: dict[str, tuple[str, str]] = {
+        "lst_k_mean_norm": ("Annual Average Surface Heat (Regional)", "वार्षिक औसत सतही तापमान (क्षेत्रीय)"),
+        "lst_k_p90_norm": ("Peak Hot-Season Surface Heat (Regional)", "गर्मी का चरम सतही तापमान (क्षेत्रीय)"),
+        "lst_k_iqr_norm": ("Seasonal Temperature Swing", "मौसमी तापमान उतार-चढ़ाव"),
+        "lst_local_anom_mean": ("Local Evaporative Cooling (210 m)", "स्थानीय वाष्पीकरण ठंडक (210 m)"),
+        "lst_local_anom_p90": ("Peak Local Cooling Contrast (210 m)", "चरम स्थानीय ठंडक अंतर (210 m)"),
+        "emis_b10_mean_norm": ("Thermal Surface Emissivity", "सतही ऊष्मा उत्सर्जन"),
+        "emis_b10_std_norm": ("Seasonal Emissivity Change", "मौसमी उत्सर्जन बदलाव"),
+        "lst_unc_k_mean_norm": ("Thermal Sensor Uncertainty", "तापमान मापन अनिश्चितता"),
+        "clear_obs_frac": ("Clear-Sky Thermal Pass Share", "साफ़ आकाश थर्मल पास अनुपात"),
+        "has_valid_thermal_flag": ("Valid Thermal Data Check", "वैध थर्मल डेटा जाँच"),
+        "slope_deg_norm": ("Hill Slope Steepness", "ज़मीन की ढलान"),
+        "aspect_sin": ("East–West Slope Facing", "पूर्व–पश्चिम ढलान दिशा"),
+        "aspect_cos": ("North–South Slope Facing", "उत्तर–दक्षिण ढलान दिशा"),
+        "tpi_50m_norm": ("Local Ridge / Bund Position (50 m)", "सूक्ष्म टीला / मेड़ स्थिति (50 m)"),
+        "tpi_300m_norm": ("Hillslope vs Valley Position (300 m)", "पहाड़ी ढलान बनाम घाटी (300 m)"),
+        "tpi_1000m_norm": ("Watershed Basin Relief (1 km)", "जलग्रहण बेसिन उभार (1 km)"),
+        "tri_norm": ("Terrain Surface Roughness", "ज़मीन का खुरदरापन"),
+        "twi_proxy_norm": ("Drainage & Wetness Accumulation", "जल-जमाव और नमी ढलान"),
+        "road_presence_10m": ("Road Presence on 10 m Cell", "10 m सेल पर सड़क उपस्थिति"),
+        "traffic_cap_density_50m": ("Immediate Street Density (50 m)", "नज़दीकी गली-सड़क घनत्व (50 m)"),
+        "traffic_cap_density_250m": ("Neighborhood Road Density (250 m)", "आसपास का सड़क घनत्व (250 m)"),
+        "traffic_cap_density_1000m": ("Town / Urban Transport Density (1 km)", "शहरी / कस्बाई सड़क घनत्व (1 km)"),
+        "log_dist_major_arterial_norm": ("Distance to Major Highway", "मुख्य राजमार्ग से दूरी"),
+        "intersection_density_250m": ("Street Intersection Density (250 m)", "चौराहा / मोड़ घनत्व (250 m)"),
+        "rail_corridor_density_250m": ("Railway Corridor Density (250 m)", "रेल मार्ग घनत्व (250 m)"),
+        "network_query_valid_flag": ("Road Map Coverage Check", "सड़क मानचित्र डेटा वैधता"),
+        "alos_hh_db_norm": ("L-Band Direct Radar Bounce (HH)", "L-बैंड सीधा रडार परावर्तन (HH)"),
+        "alos_hv_db_norm": ("L-Band Woody Branch Bounce (HV)", "L-बैंड शाखा परावर्तन (HV)"),
+        "alos_rvi_l": ("L-Band Radar Vegetation Density", "L-बैंड रडार वनस्पति घनत्व"),
+        "alos_hh_minus_hv_norm": ("Flat Surface vs Leafy Volume Ratio", "समतल सतह बनाम वनस्पति अनुपात"),
+        "alos_local_anom_210m": ("Local 210 m Radar Structure Contrast", "स्थानीय 210 m रडार संरचना अंतर"),
+        "valid_alos_flag": ("L-Band Radar Coverage Check", "L-बैंड रडार कवरेज वैधता"),
+        "co_db_n_mean": ("NISAR Direct Radar Bounce Mean (Wet Soil)", "NISAR औसत सीधा रडार परावर्तन (गीली मिट्टी)"),
+        "co_db_n_std": ("NISAR Direct Bounce Seasonal Swing", "NISAR सीधा परावर्तन मौसमी बदलाव"),
+        "cross_db_n_mean": ("NISAR Woody Branch Bounce Mean (HVHV)", "NISAR औसत शाखा परावर्तन (HVHV)"),
+        "cross_db_n_std": ("NISAR Seasonal Canopy Growth Swing", "NISAR मौसमी फ़सल वृद्धि बदलाव"),
+        "rvi_l_mean": ("NISAR L-Band Vegetation Density Mean", "NISAR औसत L-बैंड वनस्पति घनत्व"),
+        "rvi_l_std": ("NISAR Vegetation Growth Swing", "NISAR वनस्पति वृद्धि बदलाव"),
+        "rtc_n_mean": ("Hill-Slope Radar Brightness Correction", "पहाड़ी ढलान रडार संतुलन सुधार"),
+        "split_db_n_mean": ("Dual-Frequency Sub-Band Shift", "द्वि-आवृत्ति उप-बैंड अंतर"),
+        "coh_median": ("Typical 12–36 Day Ground Stillness", "सामान्य 12–36 दिन ज़मीनी स्थिरता"),
+        "coh_iqr": ("Ground Stillness Seasonal Spread", "ज़मीनी स्थिरता का मौसमी फैलाव"),
+        "coh_min": ("Sharpest Sudden Field Disturbance", "अचानक खेत बदलाव / जुताई संकेत"),
+        "coh_valid_frac": ("Usable Repeat-Pass Pair Share", "उपयोगी 12-दिन पास अनुपात"),
+        "log1p_rain_prev_24h": ("Rainfall in Previous 24 Hours", "पिछले 24 घंटों की वर्षा"),
+        "log1p_rain_prev_72h": ("Rainfall in Previous 3 Days (72 h)", "पिछले 3 दिनों (72 घंटे) की वर्षा"),
+        "log1p_rain_prev_7d": ("Rainfall in Previous 7 Days", "पिछले 7 दिनों की वर्षा"),
+        "log1p_rain_prev_30d": ("Rainfall in Previous 30 Days", "पिछले 30 दिनों की वर्षा"),
+        "t2m_overpass_norm": ("Air Temperature Before Overpass (2 m)", "ओवरपास से पहले हवा का तापमान"),
+        "vpd_overpass_norm": ("Air Drying Pull Before Overpass (VPD)", "हवा का शुष्कता खिंचाव (VPD)"),
+        "vpd_prev_7d_mean_norm": ("7-Day Average Air Drying Pull (VPD)", "पिछले 7 दिनों का औसत शुष्कता खिंचाव"),
+        "gwettop_overpass": ("Modeled Topsoil Wetness (MERRA-2)", "मॉडल की गई ऊपरी मिट्टी नमी (वैकल्पिक)"),
+        "lst_causal_k_norm": ("Pre-Overpass Surface Heat (Landsat)", "ओवरपास से पहले का सतही तापमान"),
+        "lst_causal_lag_norm": ("Days Since Clear Thermal Pass", "पिछले साफ़ थर्मल पास से अंतराल"),
+        "lst_causal_valid": ("Pre-Overpass Thermal Availability", "पूर्व-ओवरपास थर्मल उपलब्धता"),
+    }
+
+    def channel_alias(name: str, is_hi: bool = False, include_code: bool = True) -> str:
+        pair = CHANNEL_ALIASES_BILINGUAL.get(name)
+        friendly = pair[1] if (pair and is_hi) else (pair[0] if pair else name.replace("_", " ").title())
+        return f"{friendly} ({name})" if include_code else friendly
 
     def channel_stream(name: str) -> str:
         return CHANNEL_DESCRIPTIONS.get(name, ("Custom Stream", "Uploaded numeric feature"))[0]
@@ -630,6 +904,8 @@ def _(np):
         SCENARIO_SPECS,
         SCENARIO_TO_DEFAULT_LESSON,
         TUTORIAL_LESSONS,
+        TUTORIAL_LESSONS_HI,
+        channel_alias,
         channel_desc,
         channel_stream,
         compute_channel_icc_and_project,
@@ -782,7 +1058,7 @@ def _(SCENARIO_TO_DEFAULT_LESSON, TUTORIAL_LESSONS, mo):
         try:
             qp = mo.query_params()
             out: dict[str, str] = {}
-            for k in ("lesson", "scenario", "mode", "icc_filter", "color_by", "channel"):
+            for k in ("lang", "lesson", "scenario", "mode", "icc_filter", "color_by", "channel"):
                 v = qp.get(k)
                 if isinstance(v, list) and v:
                     out[k] = str(v[0])
@@ -804,6 +1080,7 @@ def _(SCENARIO_TO_DEFAULT_LESSON, TUTORIAL_LESSONS, mo):
         return f"public/media/{filename}"
 
     initial_qp = get_initial_query_params()
+    init_lang = "hi" if initial_qp.get("lang", "").lower() == "hi" else "en"
     valid_lesson_ids = {item["id"] for item in TUTORIAL_LESSONS}
     qp_lesson = initial_qp.get("lesson", "")
     if qp_lesson in valid_lesson_ids:
@@ -814,50 +1091,83 @@ def _(SCENARIO_TO_DEFAULT_LESSON, TUTORIAL_LESSONS, mo):
             "1",
         )
 
-    lesson_options = {item["title"]: item["id"] for item in TUTORIAL_LESSONS}
-    lesson_id_to_title = {item["id"]: item["title"] for item in TUTORIAL_LESSONS}
-
-    lesson_picker = mo.ui.dropdown(
-        options=lesson_options,
-        value=lesson_id_to_title[init_lesson_id],
-        label="Interactive Step-by-Step Tutorial — Choose a Lesson",
-        full_width=True,
+    lang_picker = mo.ui.dropdown(
+        options={"English": "en", "हिन्दी (Hindi)": "hi"},
+        value="हिन्दी (Hindi)" if init_lang == "hi" else "English",
+        label="Language / भाषा",
     )
     show_tutorial_toggle = mo.ui.switch(
         value=True,
-        label="Show Guided Tutorial & Visuals",
+        label="Show Guided Tutorial & Visuals / ट्यूटोरियल दिखाएँ",
     )
 
-    intro_header = mo.vstack(
-        [
-            mo.md(
-                """
-                # GeoPlugin & NISAR-TESSERA: Interactive Step-by-Step Tutorial & Live Embedding Lab
-
-                **Everything runs automatically on your own browser's WebAssembly CPU** — zero server uploads, zero GPU needed. Follow the **6-step interactive tutorial** below to build real physical intuition from first principles, test your understanding with live experiments on our verified 120-site data, or press **`Ctrl+.` / `⌘+.`** anytime to reveal and edit every Python cell live.
-                """
-            ),
-            mo.hstack([lesson_picker, show_tutorial_toggle], widths=[3.4, 1.0], align="end", gap=1.0),
-        ],
-        gap=0.5,
-    )
-    intro_header
     return (
         get_initial_query_params,
+        init_lang,
         init_lesson_id,
         initial_qp,
-        intro_header,
-        lesson_picker,
+        lang_picker,
         resolve_media_url,
         show_tutorial_toggle,
     )
 
 
 @app.cell(hide_code=True)
-def _(TUTORIAL_LESSONS, lesson_picker, mo, resolve_media_url, show_tutorial_toggle):
-    active_lesson = next(
+def _(TUTORIAL_LESSONS, TUTORIAL_LESSONS_HI, init_lesson_id, lang_picker, mo, show_tutorial_toggle):
+    active_lang = lang_picker.value
+    is_hi = active_lang == "hi"
+    lesson_options = {
+        (TUTORIAL_LESSONS_HI[item["id"]]["title"] if is_hi else item["title"]): item["id"]
+        for item in TUTORIAL_LESSONS
+    }
+    lesson_id_to_title = {v: k for k, v in lesson_options.items()}
+    lesson_picker = mo.ui.dropdown(
+        options=lesson_options,
+        value=lesson_id_to_title[init_lesson_id],
+        label=(
+            "चरण-दर-चरण इंटरैक्टिव ट्यूटोरियल — पाठ चुनें"
+            if is_hi
+            else "Interactive Step-by-Step Tutorial — Choose a Lesson"
+        ),
+        full_width=True,
+    )
+
+    intro_md = (
+        """
+        # GeoPlugin और NISAR-TESSERA: चरण-दर-चरण इंटरैक्टिव ट्यूटोरियल और लाइव लैब
+
+        **सब कुछ आपके अपने ब्राउज़र के WebAssembly CPU पर अपने-आप चलता है** — कोई सर्वर अपलोड नहीं, कोई GPU आवश्यक नहीं। नीचे **6-चरणीय इंटरैक्टिव ट्यूटोरियल** से पूरा शोध समझें, सत्यापित 120-क्षेत्र डेटा पर लाइव प्रयोग करें, या कभी भी **`Ctrl+.` / `⌘+.`** दबाकर Python कोड देखें और संपादित करें।
+        """
+        if is_hi
+        else """
+        # GeoPlugin & NISAR-TESSERA: Interactive Step-by-Step Tutorial & Live Embedding Lab
+
+        **Everything runs automatically on your own browser's WebAssembly CPU** — zero server uploads, zero GPU needed. Follow the **6-step interactive tutorial** below to build real physical intuition from first principles, test your understanding with live experiments on our verified 120-site data, or press **`Ctrl+.` / `⌘+.`** anytime to reveal and edit every Python cell live.
+        """
+    )
+
+    intro_header = mo.vstack(
+        [
+            mo.md(intro_md),
+            mo.hstack([lang_picker, show_tutorial_toggle], justify="start", align="center", gap=1.5, wrap=True),
+            lesson_picker,
+        ],
+        gap=0.55,
+    )
+    intro_header
+    return active_lang, intro_header, is_hi, lesson_picker
+
+
+@app.cell(hide_code=True)
+def _(TUTORIAL_LESSONS, TUTORIAL_LESSONS_HI, is_hi, lesson_picker, mo, resolve_media_url, show_tutorial_toggle):
+    base_lesson = next(
         (item for item in TUTORIAL_LESSONS if item["id"] == lesson_picker.value),
         TUTORIAL_LESSONS[0],
+    )
+    active_lesson = (
+        {**base_lesson, **TUTORIAL_LESSONS_HI[base_lesson["id"]]}
+        if is_hi and base_lesson["id"] in TUTORIAL_LESSONS_HI
+        else base_lesson
     )
 
     quiz_radio = mo.ui.radio(
@@ -870,32 +1180,38 @@ def _(TUTORIAL_LESSONS, lesson_picker, mo, resolve_media_url, show_tutorial_togg
     png_src = resolve_media_url(active_lesson["png"])
     gif_src = resolve_media_url(active_lesson["gif"]) if active_lesson["gif"] else ""
 
+    dl_gif_lbl = "एनिमेटेड GIF डाउनलोड करें" if is_hi else "Download Animated GIF"
+    dl_png_lbl = "300-DPI PNG डाउनलोड करें" if is_hi else "Download 300-DPI PNG"
+    dl_bonus_lbl = "अतिरिक्त GIF एनिमेशन" if is_hi else "Bonus Animation GIF"
+    share_lbl = "साझा करने योग्य विज़ुअल (AGPL-3.0):" if is_hi else "Shareable Visual (AGPL-3.0):"
+
     dl_links: list[str] = []
     if gif_src:
-        dl_links.append(f'<a href="{gif_src}" download="{active_lesson["gif"]}" target="_blank" rel="noopener">Download Animated GIF</a>')
+        dl_links.append(f'<a href="{gif_src}" download="{active_lesson["gif"]}" target="_blank" rel="noopener">{dl_gif_lbl}</a>')
     if png_src:
-        dl_links.append(f'<a href="{png_src}" download="{active_lesson["png"]}" target="_blank" rel="noopener">Download 300-DPI PNG</a>')
+        dl_links.append(f'<a href="{png_src}" download="{active_lesson["png"]}" target="_blank" rel="noopener">{dl_png_lbl}</a>')
     if active_lesson.get("secondary_gif"):
         sec_gif_src = resolve_media_url(active_lesson["secondary_gif"])
-        dl_links.append(f'<a href="{sec_gif_src}" download="{active_lesson["secondary_gif"]}" target="_blank" rel="noopener">Bonus Animation GIF</a>')
+        dl_links.append(f'<a href="{sec_gif_src}" download="{active_lesson["secondary_gif"]}" target="_blank" rel="noopener">{dl_bonus_lbl}</a>')
 
     visual_card = mo.Html(
         f"""
         <div style="border:1px solid #d5dde6; border-radius:10px; background:#ffffff; padding:12px; margin-top:4px;">
           <img src="{primary_media_src}" alt="{active_lesson['short']}" style="width:100%; height:auto; border-radius:6px; border:1px solid #e2e8f0; display:block;" />
           <div style="margin-top:8px; font-size:12.5px; color:#475569; display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
-            <strong style="color:#0f766e;">Shareable Visual (AGPL-3.0):</strong>
+            <strong style="color:#0f766e;">{share_lbl}</strong>
             {" · ".join(dl_links)}
           </div>
         </div>
         """
     )
 
+    try_heading = "**नीचे लाइव लैब में अभी प्रयोग करें**" if is_hi else "**Try It Right Now in the Live Lab Below**"
     lesson_left = mo.vstack(
         [
             mo.md(f"## {active_lesson['title']}\n\n{active_lesson['story']}"),
             mo.callout(
-                mo.md(f"**Try It Right Now in the Live Lab Below**\n\n{active_lesson['try_now']}"),
+                mo.md(f"{try_heading}\n\n{active_lesson['try_now']}"),
                 kind="info",
             ),
             mo.callout(
@@ -906,6 +1222,11 @@ def _(TUTORIAL_LESSONS, lesson_picker, mo, resolve_media_url, show_tutorial_togg
         gap=0.6,
     )
 
+    hidden_msg = (
+        "*इंटरैक्टिव ट्यूटोरियल छिपा है — दोबारा खोलने के लिए ऊपर ट्यूटोरियल स्विच चालू करें।*"
+        if is_hi
+        else "*Interactive Step-by-Step Tutorial hidden — toggle **Show Guided Tutorial & Visuals** above to reopen anytime.*"
+    )
     tutorial_section = (
         mo.vstack(
             [
@@ -915,27 +1236,30 @@ def _(TUTORIAL_LESSONS, lesson_picker, mo, resolve_media_url, show_tutorial_togg
             gap=0.75,
         )
         if show_tutorial_toggle.value
-        else mo.md("*Interactive Step-by-Step Tutorial hidden — toggle **Show Guided Tutorial & Visuals** above to reopen anytime.*")
+        else mo.md(hidden_msg)
     )
     tutorial_section
     return active_lesson, quiz_radio, tutorial_section
 
 
 @app.cell(hide_code=True)
-def _(active_lesson, mo, quiz_radio, show_tutorial_toggle):
+def _(active_lesson, is_hi, mo, quiz_radio, show_tutorial_toggle):
     if not show_tutorial_toggle.value or quiz_radio.value is None:
         quiz_feedback = mo.md("")
     elif quiz_radio.value == active_lesson["quiz_answer"]:
+        explain = active_lesson["quiz_explain"]
         quiz_feedback = mo.callout(
-            mo.md(f"**Correct!** {active_lesson['quiz_explain']}"),
+            mo.md(f"**✓** {explain}"),
             kind="success",
         )
     else:
+        retry_msg = (
+            f"**अच्छा प्रयास — एक बार फिर देखें!** ऊपर दिए गए भौतिक सिद्धांत को पढ़ें या नीचे स्लाइडर चलाकर देखें। *(संकेत: {active_lesson['quiz_explain']})*"
+            if is_hi
+            else f"**Not quite — good guess!** Re-check the physical mechanism above, or try the live controls below. *(Hint: {active_lesson['quiz_explain']})*"
+        )
         quiz_feedback = mo.callout(
-            mo.md(
-                f"**Not quite — good guess!** Re-check the physical mechanism above, or try the live controls below. "
-                f"*(Hint: {active_lesson['quiz_explain']})*"
-            ),
+            mo.md(retry_msg),
             kind="warn",
         )
     quiz_feedback
@@ -978,7 +1302,7 @@ def _(Path, json, mo, urlopen):
 
 
 @app.cell(hide_code=True)
-def _(SCENARIO_SPECS, active_lesson, init_lesson_id, initial_qp, mo):
+def _(SCENARIO_SPECS, active_lesson, init_lesson_id, initial_qp, is_hi, mo):
     scenario_options = {spec["label"]: key for key, spec in SCENARIO_SPECS.items()}
     if active_lesson["id"] == init_lesson_id and initial_qp.get("scenario") in SCENARIO_SPECS:
         init_scen_key = initial_qp["scenario"]
@@ -1012,25 +1336,25 @@ def _(SCENARIO_SPECS, active_lesson, init_lesson_id, initial_qp, mo):
     scenario_picker = mo.ui.dropdown(
         options=scenario_options,
         value=init_scen_label,
-        label="1. Study Scenario (Synced with Lesson)",
+        label="1. अध्ययन परिदृश्य (पाठ से जुड़ा)" if is_hi else "1. Study Scenario (Synced with Lesson)",
         full_width=True,
     )
     feature_mode = mo.ui.dropdown(
         options=mode_options,
         value=init_mode_label,
-        label="2. Feature Space to Embed",
+        label="2. फ़ीचर स्थान चुनें" if is_hi else "2. Feature Space to Embed",
         full_width=True,
     )
     reducer_picker = mo.ui.dropdown(
         options=["PCA (Linear, Instant)", "t-SNE (Nonlinear Local Clusters)"],
         value="PCA (Linear, Instant)",
-        label="3. 2D Projection Method",
+        label="3. 2D प्रक्षेपण विधि" if is_hi else "3. 2D Projection Method",
         full_width=True,
     )
     icc_band_picker = mo.ui.dropdown(
         options=icc_filter_options,
         value=init_icc_filter_label,
-        label="4. Site-ICC Band Filter",
+        label="4. Site-ICC बैंड फ़िल्टर" if is_hi else "4. Site-ICC Band Filter",
         full_width=True,
     )
     tau_slider = mo.ui.slider(
@@ -1038,7 +1362,7 @@ def _(SCENARIO_SPECS, active_lesson, init_lesson_id, initial_qp, mo):
         stop=1.45,
         step=0.05,
         value=1.0,
-        label="Dual-Block Plugin Gain (tau)",
+        label="Dual-Block प्लगइन भार (tau)" if is_hi else "Dual-Block Plugin Gain (tau)",
         full_width=True,
     )
     icc_slider = mo.ui.slider(
@@ -1046,17 +1370,22 @@ def _(SCENARIO_SPECS, active_lesson, init_lesson_id, initial_qp, mo):
         stop=0.90,
         step=0.05,
         value=0.50,
-        label="ChannelICCProjector Threshold",
+        label="ChannelICCProjector सीमा" if is_hi else "ChannelICCProjector Threshold",
         full_width=True,
     )
     custom_upload = mo.ui.file(
         filetypes=[".json", ".csv"],
-        label="Optional Upload (.json / .csv)",
+        label="वैकल्पिक फ़ाइल अपलोड (.json / .csv)" if is_hi else "Optional Upload (.json / .csv)",
     )
 
+    lab_heading = (
+        "---\n### इंटरैक्टिव एम्बेडिंग और भौतिकी लैब नियंत्रण"
+        if is_hi
+        else "---\n### Interactive Embedding & Physics Lab Controls"
+    )
     controls_panel = mo.vstack(
         [
-            mo.md("---\n### Interactive Embedding & Physics Lab Controls"),
+            mo.md(lab_heading),
             mo.hstack([scenario_picker, feature_mode], widths="equal", gap=1.2, wrap=True),
             mo.hstack([reducer_picker, icc_band_picker], widths="equal", gap=1.2, wrap=True),
             mo.hstack([tau_slider, icc_slider, custom_upload], widths=[1.0, 1.0, 1.0], gap=1.2, wrap=True),
@@ -1214,28 +1543,30 @@ def _(
     available_regions,
     available_streams,
     ch_names_all,
+    channel_alias,
     default_streams,
     init_lesson_id,
     initial_qp,
+    is_hi,
     mo,
     scen_spec,
 ):
     stream_filter = mo.ui.multiselect(
         options=available_streams,
         value=default_streams,
-        label="5. Active Added-Number Streams",
+        label="5. सक्रिय डेटा स्रोत" if is_hi else "5. Active Added-Number Streams",
         full_width=True,
     )
     region_filter = mo.ui.multiselect(
         options=available_regions,
         value=available_regions,
-        label="6. Landscapes / Stations",
+        label="6. क्षेत्र / स्टेशन" if is_hi else "6. Landscapes / Stations",
         full_width=True,
     )
     class_filter = mo.ui.multiselect(
         options=available_classes,
         value=available_classes,
-        label="7. Land-Cover / Moisture Classes",
+        label="7. भूमि-श्रेणी / नमी वर्ग" if is_hi else "7. Land-Cover / Moisture Classes",
         full_width=True,
     )
 
@@ -1256,7 +1587,7 @@ def _(
     color_by_picker = mo.ui.dropdown(
         options=color_options,
         value=init_color_label,
-        label="8. Color 2D Map By",
+        label="8. 2D मानचित्र रंग आधार" if is_hi else "8. Color 2D Map By",
         full_width=True,
     )
 
@@ -1264,10 +1595,12 @@ def _(
     init_focus_ch = qp_ch if qp_ch in ch_names_all else (
         scen_spec["default_channel"] if scen_spec["default_channel"] in ch_names_all else ch_names_all[0]
     )
+    focus_channel_options = {channel_alias(c, is_hi=is_hi): c for c in ch_names_all}
+    init_focus_label = channel_alias(init_focus_ch, is_hi=is_hi)
     focus_channel_picker = mo.ui.dropdown(
-        options=ch_names_all,
-        value=init_focus_ch,
-        label="9. Focus Added Number",
+        options=focus_channel_options,
+        value=init_focus_label,
+        label="9. मुख्य भौतिक परत चुनें" if is_hi else "9. Focus Physical / Road Layer",
         full_width=True,
     )
     pct_range_slider = mo.ui.range_slider(
@@ -1275,13 +1608,14 @@ def _(
         stop=100,
         step=5,
         value=[0, 100],
-        label="10. Focus Value Percentile Slice (%)",
+        label="10. प्रतिशत सीमा चुनें (%)" if is_hi else "10. Focus Value Percentile Slice (%)",
         full_width=True,
     )
 
+    scen_prefix = "**सक्रिय परिदृश्य:**" if is_hi else "**Active Scenario:**"
     filter_panel = mo.vstack(
         [
-            mo.md(f"> **Active Scenario:** {scen_spec['summary']}"),
+            mo.md(f"> {scen_prefix} {scen_spec['summary']}"),
             mo.hstack([stream_filter, region_filter], widths="equal", gap=1.2, wrap=True),
             mo.hstack([class_filter, color_by_picker], widths="equal", gap=1.2, wrap=True),
             mo.hstack([focus_channel_picker, pct_range_slider], widths="equal", gap=1.2, wrap=True),
@@ -1486,11 +1820,13 @@ def _(
 @app.cell(hide_code=True)
 def _(
     ch_names,
+    channel_alias,
     channel_desc,
     custom_note,
     flagged_idxs,
     focus_ch,
     icc_slider,
+    is_hi,
     mo,
     np,
     probe_icc,
@@ -1520,13 +1856,14 @@ def _(
     base_s = "N/A" if np.isnan(probe_icc["base_score"]) else f"`{probe_icc['base_score']}`"
     raw_s = "N/A" if np.isnan(probe_raw["fused_score"]) else f"`{probe_raw['fused_score']}`"
     icc_s = "N/A" if np.isnan(probe_icc["fused_score"]) else f"**`{probe_icc['fused_score']}`**"
+    focus_display = channel_alias(focus_ch, is_hi=is_hi)
 
     summary_callout = mo.md(
         f"""
         {note_block}
-        ### Live Spatially-Grouped Verification (`{len(s_raw)}` filtered points · `{len(ch_names)}` active added numbers · `{probe_icc['n_sites']}` sites/stations · `tau = {tau_slider.value:.2f}`)
+        ### Live Spatially-Grouped Verification (`{len(s_raw)}` filtered points · `{len(ch_names)}` active layers · `{probe_icc['n_sites']}` sites/stations · `tau = {tau_slider.value:.2f}`)
 
-        **Focus Added Number:** `{focus_ch}` — {channel_desc(focus_ch)} *(active value slice: `{v_lo:.3f}` to `{v_hi:.3f}`)*
+        **Focus Layer:** **{focus_display}** — {channel_desc(focus_ch)} *(active value slice: `{v_lo:.3f}` to `{v_hi:.3f}`)*
 
         | Model Variant | {probe_icc['metric_name']} | Delta vs Frozen TESSERA | Sites Improved |
         |---|---:|---:|---:|
@@ -1542,28 +1879,29 @@ def _(
 
 
 @app.cell(hide_code=True)
-def _(alt, color_by_picker, embed_df, feature_mode, focus_ch, mo):
+def _(alt, channel_alias, color_by_picker, embed_df, feature_mode, focus_ch, is_hi, mo):
     cmode = color_by_picker.value
+    focus_lbl = channel_alias(focus_ch, is_hi=is_hi, include_code=False)
     if cmode == "channel":
         color_enc = alt.Color(
             "focus_value:Q",
-            title=f"{focus_ch} (added number)",
+            title=focus_lbl,
             scale=alt.Scale(scheme="viridis"),
-            legend=alt.Legend(orient="bottom", gradientLength=280),
+            legend=alt.Legend(orient="bottom", gradientLength=260),
         )
-        title_str = f"2D Embedding Cloud ({feature_mode.value}) Colored by `{focus_ch}` — Drag to Select Cluster"
+        title_str = f"2D Embedding Cloud ({feature_mode.value}) Colored by {focus_lbl} — Drag to Select"
     elif cmode == "region":
         color_enc = alt.Color(
             "region:N",
             title="Landscape / Station",
-            legend=alt.Legend(orient="bottom", columns=3, labelLimit=240),
+            legend=alt.Legend(orient="bottom", columns=2, labelLimit=220),
         )
-        title_str = f"2D Embedding Cloud ({feature_mode.value}) Colored by Site / Region — Drag to Select Cluster"
+        title_str = f"2D Embedding Cloud ({feature_mode.value}) Colored by Site / Region — Drag to Select"
     else:
         color_enc = alt.Color(
             "label:N",
             title="Ground-Truth Class / Moisture",
-            legend=alt.Legend(orient="bottom", columns=4, labelLimit=180),
+            legend=alt.Legend(orient="bottom", columns=3, labelLimit=180),
         )
         title_str = f"2D Embedding Cloud ({feature_mode.value}) — Drag to Select Cluster"
 
@@ -1576,7 +1914,8 @@ def _(alt, color_by_picker, embed_df, feature_mode, focus_ch, mo):
             color=color_enc,
             tooltip=["pixel_id:N", "region:N", "label:N", "focus_channel:N", "focus_value:Q", "tessera_l2_norm:Q", "dim_1:Q", "dim_2:Q"],
         )
-        .properties(width=680, height=420, title=title_str)
+        .properties(width=620, height=400, title=title_str)
+        .configure(font="Noto Sans Devanagari, PT Sans, sans-serif")
     )
     embed_chart = mo.ui.altair_chart(scatter)
     embed_chart
@@ -1584,11 +1923,12 @@ def _(alt, color_by_picker, embed_df, feature_mode, focus_ch, mo):
 
 
 @app.cell(hide_code=True)
-def _(alt, ch_names, channel_desc, channel_stream, flagged_idxs, icc_slider, icc_vals, mo, np, pd, probe_icc, s_raw):
+def _(alt, ch_names, channel_alias, channel_desc, channel_stream, flagged_idxs, icc_slider, icc_vals, is_hi, mo, np, pd, probe_icc, s_raw):
     icc_df = pd.DataFrame(
         {
+            "layer_name": [channel_alias(c, is_hi=is_hi, include_code=False) for c in ch_names],
+            "code": ch_names,
             "stream": [channel_stream(c) for c in ch_names],
-            "channel": ch_names,
             "meaning": [channel_desc(c) for c in ch_names],
             "mean": np.round(np.mean(s_raw, axis=0), 3),
             "std": np.round(np.std(s_raw, axis=0), 3),
@@ -1601,8 +1941,8 @@ def _(alt, ch_names, channel_desc, channel_stream, flagged_idxs, icc_slider, icc
         alt.Chart(icc_df)
         .mark_bar()
         .encode(
-            x=alt.X("site_icc:Q", title="Label-Blind Site ICC (Share of Variance Between Sites)", scale=alt.Scale(domain=[0, 1])),
-            y=alt.Y("channel:N", sort="-x", title="Active Added Plugin Channel"),
+            x=alt.X("site_icc:Q", title="Label-Blind Site ICC (Between-Site Share)", scale=alt.Scale(domain=[0, 1])),
+            y=alt.Y("layer_name:N", sort="-x", title="Active Physical / Road Layer", axis=alt.Axis(labelLimit=210)),
             color=alt.Color(
                 "status:N",
                 scale=alt.Scale(
@@ -1610,9 +1950,9 @@ def _(alt, ch_names, channel_desc, channel_stream, flagged_idxs, icc_slider, icc
                     range=["#0f766e", "#d97706"],
                 ),
             ),
-            tooltip=["stream:N", "channel:N", "meaning:N", "site_icc:Q", "status:N", "probe_weight:Q"],
+            tooltip=["layer_name:N", "code:N", "stream:N", "meaning:N", "site_icc:Q", "status:N", "probe_weight:Q"],
         )
-        .properties(width=410, height=max(240, len(ch_names) * 16), title=f"Site-ICC Audit of Active Channels (Threshold = {icc_slider.value:.2f})")
+        .properties(width=360, height=max(240, len(ch_names) * 18), title=f"Site-ICC Audit of Active Layers (Threshold = {icc_slider.value:.2f})")
     )
     rule = alt.Chart(pd.DataFrame({"thr": [icc_slider.value]})).mark_rule(color="#b91c1c", strokeDash=[5, 4], strokeWidth=2).encode(x="thr:Q")
 
@@ -1621,17 +1961,20 @@ def _(alt, ch_names, channel_desc, channel_stream, flagged_idxs, icc_slider, icc
         .mark_bar(color="#1d4ed8")
         .encode(
             x=alt.X("probe_weight:Q", title="Mean |Linear Readout Weight|"),
-            y=alt.Y("channel:N", sort="-x", title="Most Influential Active Added Numbers"),
-            tooltip=["stream:N", "channel:N", "probe_weight:Q", "site_icc:Q", "meaning:N"],
+            y=alt.Y("layer_name:N", sort="-x", title="Most Influential Active Layers", axis=alt.Axis(labelLimit=210)),
+            tooltip=["layer_name:N", "code:N", "probe_weight:Q", "site_icc:Q", "meaning:N"],
         )
-        .properties(width=410, height=280, title="Which Active Added Numbers Helped TESSERA Most?")
+        .properties(width=360, height=290, title="Which Active Layers Helped TESSERA Most?")
     )
+
+    icc_chart = (icc_bar + rule).configure(font="Noto Sans Devanagari, PT Sans, sans-serif")
+    weight_chart = weight_bar.configure(font="Noto Sans Devanagari, PT Sans, sans-serif")
 
     channel_catalog_table = mo.ui.table(icc_df.sort_values("probe_weight", ascending=False), selection=None)
     diagnostics_section = mo.vstack(
         [
-            mo.hstack([icc_bar + rule, weight_bar], gap=1.2, wrap=True),
-            mo.md("### Dictionary & Live Weights of Currently Filtered Added Numbers"),
+            mo.hstack([icc_chart, weight_chart], gap=1.2, wrap=True),
+            mo.md("### Dictionary & Live Weights of Currently Filtered Layers"),
             channel_catalog_table,
         ],
         gap=0.75,
@@ -1641,7 +1984,7 @@ def _(alt, ch_names, channel_desc, channel_stream, flagged_idxs, icc_slider, icc
 
 
 @app.cell(hide_code=True)
-def _(ch_names, embed_chart, embed_df, focus_ch, mo, np, plt):
+def _(ch_names, channel_alias, embed_chart, embed_df, focus_ch, mo, np, plt):
     sel_df = embed_chart.value if len(embed_chart.value) > 0 else embed_df.head(12)
     sel_label = (
         f"Inspecting {len(sel_df)} brush-selected points"
@@ -1651,13 +1994,14 @@ def _(ch_names, embed_chart, embed_df, focus_ch, mo, np, plt):
 
     sel_idx = sel_df["index"].to_numpy(dtype=int)
     show_chs = ch_names[: min(12, len(ch_names))]
+    show_labels = [channel_alias(c, is_hi=False, include_code=False) for c in show_chs]
     all_means = np.array([embed_df[c].mean() for c in show_chs])
     all_stds = np.array([max(float(embed_df[c].std()), 1e-6) for c in show_chs])
     sel_z = np.array([(embed_df.iloc[sel_idx][c].mean() - all_means[i]) / all_stds[i] for i, c in enumerate(show_chs)])
 
-    fig, ax = plt.subplots(figsize=(9.5, max(2.4, 0.28 * len(show_chs) + 0.8)))
+    fig, ax = plt.subplots(figsize=(9.2, max(2.6, 0.30 * len(show_chs) + 0.8)))
     colors = ["#0f766e" if v >= 0 else "#b91c1c" for v in sel_z]
-    ax.barh(show_chs[::-1], sel_z[::-1], color=colors[::-1])
+    ax.barh(show_labels[::-1], sel_z[::-1], color=colors[::-1])
     ax.axvline(0.0, color="#334155", linewidth=1.0)
     ax.set_xlabel("Selected Cluster Deviation from Filtered Cohort Mean (z-score)")
     ax.set_title("Physical & Activity Fingerprint of Selected Points")
@@ -1707,7 +2051,7 @@ def _(MEDIA_ASSETS, mo, resolve_media_url):
 
     gallery_html = mo.Html(
         f"""
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:14px; margin-top:8px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:14px; margin-top:8px;">
           {''.join(card_blocks)}
         </div>
         """
@@ -1733,6 +2077,7 @@ def _(MEDIA_ASSETS, mo, resolve_media_url):
 def _(
     SCENARIO_SPECS,
     TUTORIAL_LESSONS,
+    TUTORIAL_LESSONS_HI,
     compute_channel_icc_and_project,
     evaluate_dual_block_probe,
     filter_channel_indices,
@@ -1765,9 +2110,12 @@ def _(
         assert res["n_sites"] == 4
 
         assert len(TUTORIAL_LESSONS) == 6
+        assert len(TUTORIAL_LESSONS_HI) == 6
         for lesson in TUTORIAL_LESSONS:
             assert lesson["scenario"] in SCENARIO_SPECS
             assert lesson["quiz_answer"] in lesson["quiz_options"]
+            hi_lesson = TUTORIAL_LESSONS_HI[lesson["id"]]
+            assert hi_lesson["quiz_answer"] in hi_lesson["quiz_options"]
 
     return (test_channel_icc_projector_and_dual_block_probe,)
 
