@@ -74,6 +74,7 @@ export interface TranslationPack {
   qs4Title: string;
   qs4Desc: string;
   btnReadPreprint: string;
+  btnReadAtbd: string;
   btnNisarSdk: string;
   btnZenodoData: string;
   btnTakeTour: string;
@@ -189,7 +190,14 @@ export interface TranslationPack {
   // Tab 4 Open Letter
   t4Title: string;
   t4Lead: string;
-  t4LetterBodyHtml: (sdkUrl: string, zenodoUrl: string, zenodoDoi: string, canonicalUrl: string) => string;
+  t4LetterBodyHtml: (
+    sdkUrl: string,
+    zenodoUrl: string,
+    zenodoDoi: string,
+    canonicalUrl: string,
+    atbdUrl: string,
+    atbdDoi: string,
+  ) => string;
   t4CopyLetterBtn: string;
   t4ShareX: string;
   t4ShareLi: string;
@@ -275,7 +283,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     tourFinish: 'Finish Tour',
     tourSkip: 'Close',
     tourStepOf: (cur, total) => `Step ${cur} of ${total}`,
-    homeEyebrow: 'Open Scientific Companion · EarthArXiv 10.31223/X5FV7Q · Zenodo 48-Site Archive · AGPL-3.0-or-later',
+    homeEyebrow: 'Open Scientific Companion · EarthArXiv 10.31223/X5FV7Q & 10.31223/X51N89 · Zenodo 48-Site Archive · AGPL-3.0-or-later',
     homeTitle: 'See Wet Soil, Monsoon Farms & Forests at 10 m Resolution — Without Retraining Giant AI Models',
     homeSubtitle:
       'Attach free radar, terrain slope, thermal cooling, and OpenStreetMap road layers directly beside frozen 10 m TESSERA v2.0 satellite embeddings on an ordinary laptop or web browser. Explore live 3D physics below, test any district or village on your own machine, walk through our 6-step tutorial, or join our Open Letter to NASA & ISRO.',
@@ -288,7 +296,8 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     qs3Desc: 'Learn how the 120-site study works with animations, intuition checks, and live auto-running Python.',
     qs4Title: 'Open Letter to NASA & ISRO',
     qs4Desc: 'Support ready-to-use 10 m seasonal NISAR maps so district offices and communities can use them directly.',
-    btnReadPreprint: 'Read Preprint (10.31223/X5FV7Q)',
+    btnReadPreprint: 'Read Benchmark (10.31223/X5FV7Q)',
+    btnReadAtbd: 'NISAR ATBD (10.31223/X51N89)',
     btnNisarSdk: 'NISAR SDK (GitHub)',
     btnZenodoData: '48-Site Data (Zenodo)',
     btnTakeTour: 'Take Quick Tour',
@@ -473,12 +482,12 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     },
     t4Title: 'Open Letter to NASA (ASF DAAC) & ISRO (NRSC Bhoonidhi)',
     t4Lead: 'A constructive, evidence-backed community request to turn open 2026 NISAR and Earth-observation archives into immediately usable 10 m infrastructure for district water offices, farming communities, and regional labs.',
-    t4LetterBodyHtml: (sdkUrl, zenodoUrl, zenodoDoi, canonicalUrl) => `
+    t4LetterBodyHtml: (sdkUrl, zenodoUrl, zenodoDoi, canonicalUrl, atbdUrl, atbdDoi) => `
       <p><strong>To:</strong> Leadership &amp; Data Distribution Teams, NASA Earth Science Division / Alaska Satellite Facility (ASF DAAC) and ISRO Earth Observation Applications / National Remote Sensing Centre (NRSC Bhoonidhi)</p>
       <p><strong>Subject:</strong> Making Open 2026 NISAR L-Band Radar Immediately Usable at 10-Metre Resolution Through Seasonal Summary COGs and Open Tile-Boundary Manifests</p>
       <p>Dear NASA and ISRO Teams,</p>
       <p>Making global 2026 NISAR L-band radar data free and open is an extraordinary service to public science. Yet across our 120-site empirical evaluation spanning 108 Indian landscapes and 12 NOAA USCRN buried soil-moisture stations (36 locked primary tests, bit-exact 0.0-diff CPU replay), we saw a wide practical gap between data being technically free and data being usable by state water offices, farming cooperatives, forestry teams, and regional universities without data-center GPUs.</p>
-      <p>Today, extracting a single season of L-band backscatter and 12-to-36-day interferometric coherence over one 11 km block requires wrestling with 30 to 50 GB of raw HDF5 swaths or custom byte-range parsers (median 828.9 MiB and 425 CPU s per Indian tile in our archive). At the same time, our study shows that twelve deterministic arithmetic summaries (<code>NISAR_Stats_12D</code>) beat a 752,545-parameter self-supervised neural encoder on 11 of 12 real soil-moisture stations (0.1061 vs 0.1319 m&sup3;/m&sup3; mean station RMSE, Holm p = 0.00391) and, in our retrospective multi-sensor benchmark paired with frozen 10 m <code>TESSERA v2.0</code>, terrain, and pre-overpass meteorology, lower mean station RMSE from 0.1249 to 0.0893 m&sup3;/m&sup3; (0.0941 without modeled <code>GWETTOP</code>; descriptive pooled RMSE 0.0870 vs 0.1175 for official 200 m <code>L3_SME2</code> on identical quality-checked frames, n = 70). Our standalone open-source Python SDK (<a href="${sdkUrl}" target="_blank" rel="noopener">nisar-tessera-sdk</a>, AGPL-3.0-or-later) demonstrates this end-to-end: streaming one live 2026 pass over an Indian 0.1&deg; tile in 46.56 MiB with 0.0 float16 difference and exporting a ready-to-use 19.03 MiB 12-band Float32 COG paired with a validated <code>.geoplugin.json</code> manifest. All 48 processed benchmark sites are archived on <a href="${zenodoUrl}" target="_blank" rel="noopener">Zenodo (${zenodoDoi})</a> for zero-credential offline replay, and the companion Algorithm Theoretical Basis Document (ATBD) and Level-3 seasonal COG specification preprint has been submitted to EarthArXiv (currently awaiting moderation).</p>
+      <p>Today, extracting a single season of L-band backscatter and 12-to-36-day interferometric coherence over one 11 km block requires wrestling with 30 to 50 GB of raw HDF5 swaths or custom byte-range parsers (median 828.9 MiB and 425 CPU s per Indian tile in our archive). At the same time, our study shows that twelve deterministic arithmetic summaries (<code>NISAR_Stats_12D</code>) beat a 752,545-parameter self-supervised neural encoder on 11 of 12 real soil-moisture stations (0.1061 vs 0.1319 m&sup3;/m&sup3; mean station RMSE, Holm p = 0.00391) and, in our retrospective multi-sensor benchmark paired with frozen 10 m <code>TESSERA v2.0</code>, terrain, and pre-overpass meteorology, lower mean station RMSE from 0.1249 to 0.0893 m&sup3;/m&sup3; (0.0941 without modeled <code>GWETTOP</code>; descriptive pooled RMSE 0.0870 vs 0.1175 for official 200 m <code>L3_SME2</code> on identical quality-checked frames, n = 70). Our standalone open-source Python SDK (<a href="${sdkUrl}" target="_blank" rel="noopener">nisar-tessera-sdk</a>, AGPL-3.0-or-later) demonstrates this end-to-end: streaming one live 2026 pass over an Indian 0.1&deg; tile in 46.56 MiB with 0.0 float16 difference and exporting a ready-to-use 19.03 MiB 12-band Float32 COG paired with a validated <code>.geoplugin.json</code> manifest. All 48 processed benchmark sites are archived on <a href="${zenodoUrl}" target="_blank" rel="noopener">Zenodo (${zenodoDoi})</a> for offline replay without NASA credentials, and the companion Algorithm Theoretical Basis Document (ATBD) and Level-3 seasonal COG specification preprint is published on <a href="${atbdUrl}" target="_blank" rel="noopener">EarthArXiv (${atbdDoi})</a>.</p>
       <h3>Three Concrete, Low-Cost Public Data Releases We Respectfully Request</h3>
       <p><strong>1. Standard Level-3 Seasonal &amp; Annual 10 m <code>NISAR_Stats_12D</code> Cloud-Optimized GeoTIFFs (COGs):</strong> Publish pre-aggregated quarterly, monsoon-window (June 1 – October 15), and annual 12-band 10 m COGs snapped strictly to integer 10 m UTM tile grids (~15–20 MB per 0.1&deg; tile). Any district engineer or student could open cloud-piercing L-band radar in QGIS, a browser, or an offline smartphone in seconds.</p>
       <p><strong>2. Per-Pass COG or Zarr Mirrors of Five Core <code>L2_GCOV</code> &amp; <code>L2_GUNW</code> Layers:</strong> Expose <code>HHHH</code>, <code>HVHV</code>, <code>rtcGammaToSigmaFactor</code>, the pixel validity mask, and <code>GUNW coherenceMagnitude</code> as standard COGs or Zarr arrays so flood, cyclone, and crop-window teams can compute custom date windows without specialized HDF5 B-tree readers.</p>
@@ -657,7 +666,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     tourFinish: 'टूर पूरा करें',
     tourSkip: 'बंद करें',
     tourStepOf: (cur, total) => `चरण ${cur} / ${total}`,
-    homeEyebrow: 'ओपन साइंटिफिक साथी · EarthArXiv 10.31223/X5FV7Q · Zenodo 48-साइट डेटा · AGPL-3.0-or-later',
+    homeEyebrow: 'ओपन साइंटिफिक साथी · EarthArXiv 10.31223/X5FV7Q व 10.31223/X51N89 · Zenodo 48-साइट डेटा · AGPL-3.0-or-later',
     homeTitle: 'बादलों के पार गीली मिट्टी, मानसून खेती और जंगल को 10 मीटर पर देखें — बिना बड़े AI मॉडल को दोबारा ट्रेन किए',
     homeSubtitle:
       'एक सामान्य लैपटॉप या वेब ब्राउज़र पर ही मुफ़्त रडार, ज़मीन की ढलान, सतह की ठंडक और OpenStreetMap सड़क डेटा को स्थिर 10 m TESSERA v2.0 सैटेलाइट मानचित्रों के साथ जोड़ें। नीचे 3D विज्ञान देखें, अपने ज़िले या गाँव का डेटा सीधे ब्राउज़र में जाँचें, 6-चरणीय ट्यूटोरियल सीखें, या NASA और ISRO को खुले पत्र पर हस्ताक्षर करें।',
@@ -670,7 +679,8 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     qs3Desc: 'एनिमेशन, छोटे अभ्यास प्रश्नों और अपने-आप चलने वाले Python लैब के साथ पूरा 120-क्षेत्र अध्ययन समझें।',
     qs4Title: 'NASA और ISRO को खुला पत्र',
     qs4Desc: 'तैयार 10 m मौसमी NISAR मैप जारी करने के सामुदायिक अनुरोध को पढ़ें और समर्थन दें।',
-    btnReadPreprint: 'शोध पत्र पढ़ें (10.31223/X5FV7Q)',
+    btnReadPreprint: 'मुख्य शोध पत्र (10.31223/X5FV7Q)',
+    btnReadAtbd: 'NISAR ATBD शोध पत्र (10.31223/X51N89)',
     btnNisarSdk: 'NISAR SDK (GitHub)',
     btnZenodoData: '48-क्षेत्र डेटा (Zenodo)',
     btnTakeTour: 'त्वरित टूर देखें',
@@ -855,12 +865,12 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     },
     t4Title: 'NASA (ASF DAAC) और ISRO (NRSC Bhoonidhi) को खुला पत्र',
     t4Lead: 'एक रचनात्मक, प्रमाण-आधारित सामुदायिक अनुरोध ताकि खुला 2026 NISAR और उपग्रह डेटा ज़िला जल कार्यालयों, किसान समूहों और क्षेत्रीय प्रयोगशालाओं के लिए सीधे 10 m पर उपयोगी बन सके।',
-    t4LetterBodyHtml: (sdkUrl, zenodoUrl, zenodoDoi, canonicalUrl) => `
+    t4LetterBodyHtml: (sdkUrl, zenodoUrl, zenodoDoi, canonicalUrl, atbdUrl, atbdDoi) => `
       <p><strong>सेवा में:</strong> नेतृत्व एवं डेटा वितरण टीम, NASA Earth Science Division / Alaska Satellite Facility (ASF DAAC) तथा ISRO Earth Observation Applications / National Remote Sensing Centre (NRSC Bhoonidhi)</p>
       <p><strong>विषय:</strong> मौसमी 10-मीटर सारांश COG और खुले टाइल-बाउंड्री मैनिफ़ेस्ट के माध्यम से 2026 NISAR L-बैंड रडार डेटा को तुरंत उपयोगी बनाना</p>
       <p>आदरणीय NASA और ISRO टीम,</p>
       <p>वैश्विक 2026 NISAR L-बैंड रडार डेटा को निःशुल्क और खुला उपलब्ध कराना जन-विज्ञान की बहुत बड़ी सेवा है। परंतु 108 भारतीय क्षेत्रों और 12 NOAA USCRN मिट्टी-नमी स्टेशनों (कुल 120 क्षेत्र, 36 लॉक प्राथमिक परीक्षण, 0.0-diff CPU रिप्ले) के हमारे अध्ययन में एक स्पष्ट व्यावहारिक अंतर सामने आया: डेटा तकनीकी रूप से मुफ़्त है, लेकिन बिना डेटा-सेंटर GPU वाले राज्य जल कार्यालयों, किसान उत्पादक संगठनों (FPO), वन विभागों और क्षेत्रीय विश्वविद्यालयों के लिए उसका सीधा उपयोग अभी कठिन है।</p>
-      <p>आज केवल एक 11 km खंड के लिए एक मौसम का L-बैंड बैकस्कैटर और 12–36 दिन की कोहेरेंस निकालने हेतु 30 से 50 GB कच्चे HDF5 स्वाथ या जटिल बाइट-रेंज पार्सर की ज़रूरत पड़ती है (हमारे संग्रह में प्रति भारतीय टाइल औसत 828.9 MiB और 425 CPU सेकंड)। वहीं हमारे अध्ययन ने दिखाया कि बारह सरल गणितीय सारांश (<code>NISAR_Stats_12D</code>) 12 में से 11 वास्तविक मिट्टी-नमी स्टेशनों पर 7,52,545-पैरामीटर वाले न्यूरल एनकोडर से बेहतर रहे (औसत स्टेशन RMSE 0.1061 बनाम 0.1319 m&sup3;/m&sup3;, Holm p = 0.00391), और स्थिर 10 m <code>TESSERA v2.0</code>, ढलान तथा पूर्व-मौसम डेटा के साथ त्रुटि 0.1249 से घटकर 0.0893 m&sup3;/m&sup3; हो गई (मॉडल <code>GWETTOP</code> के बिना 0.0941; समान गुणवत्ता फ़्रेम n = 70 पर आधिकारिक 200 m <code>L3_SME2</code> के 0.1175 की तुलना में 0.0870 पूल्ड RMSE)। हमारा ओपन-सोर्स Python SDK (<a href="${sdkUrl}" target="_blank" rel="noopener">nisar-tessera-sdk</a>, AGPL-3.0-or-later) एक लाइव 2026 पास को 46.56 MiB में स्ट्रीम करके 19.03 MiB का तैयार 12-बैंड Float32 COG और <code>.geoplugin.json</code> मैनिफ़ेस्ट बनाता है। सभी 48 प्रोसेस्ड बेंचमार्क क्षेत्र <a href="${zenodoUrl}" target="_blank" rel="noopener">Zenodo (${zenodoDoi})</a> पर उपलब्ध हैं।</p>
+      <p>आज केवल एक 11 km खंड के लिए एक मौसम का L-बैंड बैकस्कैटर और 12–36 दिन की कोहेरेंस निकालने हेतु 30 से 50 GB कच्चे HDF5 स्वाथ या जटिल बाइट-रेंज पार्सर की ज़रूरत पड़ती है (हमारे संग्रह में प्रति भारतीय टाइल औसत 828.9 MiB और 425 CPU सेकंड)। वहीं हमारे अध्ययन ने दिखाया कि बारह सरल गणितीय सारांश (<code>NISAR_Stats_12D</code>) 12 में से 11 वास्तविक मिट्टी-नमी स्टेशनों पर 7,52,545-पैरामीटर वाले न्यूरल एनकोडर से बेहतर रहे (औसत स्टेशन RMSE 0.1061 बनाम 0.1319 m&sup3;/m&sup3;, Holm p = 0.00391), और स्थिर 10 m <code>TESSERA v2.0</code>, ढलान तथा पूर्व-मौसम डेटा के साथ त्रुटि 0.1249 से घटकर 0.0893 m&sup3;/m&sup3; हो गई (मॉडल <code>GWETTOP</code> के बिना 0.0941; समान गुणवत्ता फ़्रेम n = 70 पर आधिकारिक 200 m <code>L3_SME2</code> के 0.1175 की तुलना में 0.0870 पूल्ड RMSE)। हमारा ओपन-सोर्स Python SDK (<a href="${sdkUrl}" target="_blank" rel="noopener">nisar-tessera-sdk</a>, AGPL-3.0-or-later) एक लाइव 2026 पास को 46.56 MiB में स्ट्रीम करके 19.03 MiB का तैयार 12-बैंड Float32 COG और <code>.geoplugin.json</code> मैनिफ़ेस्ट बनाता है। सभी 48 प्रोसेस्ड बेंचमार्क क्षेत्र <a href="${zenodoUrl}" target="_blank" rel="noopener">Zenodo (${zenodoDoi})</a> पर उपलब्ध हैं, और सहयोगी ATBD तथा Level-3 मौसमी COG शोध पत्र <a href="${atbdUrl}" target="_blank" rel="noopener">EarthArXiv (${atbdDoi})</a> पर प्रकाशित है।</p>
       <h3>तीन ठोस और कम लागत वाले सार्वजनिक डेटा प्रकाशन जिनका हम विनम्र अनुरोध करते हैं</h3>
       <p><strong>1. मानक Level-3 मौसमी और वार्षिक 10 m <code>NISAR_Stats_12D</code> Cloud-Optimized GeoTIFF (COG):</strong> त्रैमासिक, मानसून (1 जून – 15 अक्टूबर) और वार्षिक 12-बैंड 10 m COG पूर्णांक 10 m UTM ग्रिड पर (~15–20 MB प्रति 0.1&deg; टाइल) प्रकाशित किए जाएँ, जिन्हें कोई भी ज़िला इंजीनियर या छात्र QGIS, ब्राउज़र या ऑफ़लाइन फ़ोन में सेकंडों में खोल सके।</p>
       <p><strong>2. पाँच मुख्य <code>L2_GCOV</code> और <code>L2_GUNW</code> परतों के प्रति-पास COG या Zarr मिरर:</strong> <code>HHHH</code>, <code>HVHV</code>, <code>rtcGammaToSigmaFactor</code>, वैधता मास्क और <code>GUNW coherenceMagnitude</code> को मानक COG/Zarr में उपलब्ध कराया जाए ताकि बाढ़, चक्रवात और फ़सल टीमें विशेष HDF5 पार्सर के बिना अपनी तिथियों का विश्लेषण कर सकें।</p>

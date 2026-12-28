@@ -5,6 +5,8 @@
   "study_release": "GeoPlugin v0.4.1 + NISAR-TESSERA v0.4.0",
   "preprint_doi": "10.31223/X5FV7Q",
   "preprint_url": "https://doi.org/10.31223/X5FV7Q",
+  "companion_atbd_doi": "10.31223/X51N89",
+  "companion_atbd_url": "https://doi.org/10.31223/X51N89",
   "explorer_url": "https://amitportal.github.io/geoplugin-explorer",
   "repo_url": "https://github.com/amitportal/geoplugin-explorer",
   "research_repo_url": "https://github.com/amitportal/geoplugin",

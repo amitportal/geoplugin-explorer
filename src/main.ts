@@ -201,6 +201,8 @@ const DEFAULT_API_BASE = 'https://geoplugin-explorer-api.mission-azaadi.workers.
 const CANONICAL_URL = 'https://amitportal.github.io/geoplugin-explorer';
 const PREPRINT_DOI = '10.31223/X5FV7Q';
 const PREPRINT_URL = `https://doi.org/${PREPRINT_DOI}`;
+const COMPANION_ATBD_DOI = '10.31223/X51N89';
+const COMPANION_ATBD_URL = `https://doi.org/${COMPANION_ATBD_DOI}`;
 const SDK_REPO_URL = 'https://github.com/amitportal/nisar-tessera-sdk';
 const ZENODO_DOI = '10.5281/zenodo.25704963';
 const ZENODO_URL = `https://doi.org/${ZENODO_DOI}`;
@@ -507,6 +509,7 @@ function renderAppShell(): void {
             <button id="btn-home-start-tour" type="button" class="btn btn-primary" style="padding:8px 14px; font-size:13px;">&#9654; <span data-i18n="btnTakeTour">${p.btnTakeTour}</span></button>
             <button id="btn-home-open-glossary" type="button" class="btn" style="padding:8px 14px; font-size:13px;" data-i18n="glossaryBtn">${p.glossaryBtn}</button>
             <a href="${PREPRINT_URL}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:8px 14px; font-size:13px; text-decoration:none;" data-i18n="btnReadPreprint">${p.btnReadPreprint}</a>
+            <a href="${COMPANION_ATBD_URL}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:8px 14px; font-size:13px; text-decoration:none;" data-i18n="btnReadAtbd">${p.btnReadAtbd}</a>
             <a href="${SDK_REPO_URL}" target="_blank" rel="noopener" class="btn" style="padding:8px 14px; font-size:13px; text-decoration:none;" data-i18n="btnNisarSdk">${p.btnNisarSdk}</a>
             <a href="${ZENODO_URL}" target="_blank" rel="noopener" class="btn" style="padding:8px 14px; font-size:13px; text-decoration:none;" data-i18n="btnZenodoData">${p.btnZenodoData}</a>
             <div class="privacy-badge" title="All raster math, bounds checks, ICC projection, weight compilation, and Marimo Python run directly on your device">
@@ -979,7 +982,7 @@ function renderAppShell(): void {
             </div>
             <p class="lead" data-i18n="t4Lead">${p.t4Lead}</p>
             <div id="letter-body" class="letter-paper">
-              ${p.t4LetterBodyHtml(SDK_REPO_URL, ZENODO_URL, ZENODO_DOI, CANONICAL_URL)}
+              ${p.t4LetterBodyHtml(SDK_REPO_URL, ZENODO_URL, ZENODO_DOI, CANONICAL_URL, COMPANION_ATBD_URL, COMPANION_ATBD_DOI)}
             </div>
 
             <div class="btn-row" style="margin-top:14px;">
@@ -1133,8 +1136,8 @@ function renderAppShell(): void {
     </main>
 
     <footer>
-      <div>Author: Amit Kumar (k.a.m.i.t@protonmail.com) · License: GNU AGPL-3.0-or-later · Companion NISAR ATBD &amp; Level-3 COG preprint submitted to EarthArXiv (awaiting moderation)</div>
-      <div>Preprint: <a href="${PREPRINT_URL}" target="_blank" rel="noopener">EarthArXiv (${PREPRINT_DOI})</a> · NISAR SDK: <a href="${SDK_REPO_URL}" target="_blank" rel="noopener">amitportal/nisar-tessera-sdk</a> · 48-Site Data: <a href="${ZENODO_URL}" target="_blank" rel="noopener">Zenodo (${ZENODO_DOI})</a> · Explorer Code: <a href="https://github.com/amitportal/geoplugin-explorer" target="_blank" rel="noopener">amitportal/geoplugin-explorer</a> · Research Code: <a href="https://github.com/amitportal/geoplugin" target="_blank" rel="noopener">amitportal/geoplugin</a></div>
+      <div>Author: Amit Kumar (k.a.m.i.t@protonmail.com) · License: GNU AGPL-3.0-or-later · Benchmark Preprint: <a href="${PREPRINT_URL}" target="_blank" rel="noopener">EarthArXiv (${PREPRINT_DOI})</a> · Companion NISAR ATBD &amp; Level-3 COG Preprint: <a href="${COMPANION_ATBD_URL}" target="_blank" rel="noopener">EarthArXiv (${COMPANION_ATBD_DOI})</a></div>
+      <div>NISAR SDK: <a href="${SDK_REPO_URL}" target="_blank" rel="noopener">amitportal/nisar-tessera-sdk</a> · 48-Site Data: <a href="${ZENODO_URL}" target="_blank" rel="noopener">Zenodo (${ZENODO_DOI})</a> · Explorer Code: <a href="https://github.com/amitportal/geoplugin-explorer" target="_blank" rel="noopener">amitportal/geoplugin-explorer</a> · Research Code: <a href="https://github.com/amitportal/geoplugin" target="_blank" rel="noopener">amitportal/geoplugin</a></div>
     </footer>
   `;
 }
@@ -3434,7 +3437,7 @@ async function boot(): Promise<void> {
     }
     const letterEl = document.getElementById('letter-body');
     if (letterEl) {
-      letterEl.innerHTML = pack.t4LetterBodyHtml(SDK_REPO_URL, ZENODO_URL, ZENODO_DOI, CANONICAL_URL);
+      letterEl.innerHTML = pack.t4LetterBodyHtml(SDK_REPO_URL, ZENODO_URL, ZENODO_DOI, CANONICAL_URL, COMPANION_ATBD_URL, COMPANION_ATBD_DOI);
     }
     setLens(routeState.lens ?? 'all', true);
     physicsCtrl.refreshLanguage();

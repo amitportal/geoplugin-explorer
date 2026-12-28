@@ -2,8 +2,8 @@
 
 **Author:** Amit Kumar (`k.a.m.i.t@protonmail.com`)  
 **License:** GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)  
-**Preprint (EarthArXiv):** [https://doi.org/10.31223/X5FV7Q](https://doi.org/10.31223/X5FV7Q) (`10.31223/X5FV7Q`)  
-**Companion ATBD & Level-3 COG Preprint:** *Streaming NISAR L-Band Radar onto Frozen 10 m TESSERA v2.0 Embeddings: Algorithm Theoretical Basis, Open Python SDK, and Seasonal Level-3 GeoTIFF Specification* (submitted to EarthArXiv, currently awaiting moderation)  
+**Preprint (EarthArXiv, 120-Site Benchmark):** [https://doi.org/10.31223/X5FV7Q](https://doi.org/10.31223/X5FV7Q) (`10.31223/X5FV7Q`)  
+**Companion ATBD & Level-3 COG Preprint (EarthArXiv):** [https://doi.org/10.31223/X51N89](https://doi.org/10.31223/X51N89) (`10.31223/X51N89`) — *Streaming NISAR L-Band Radar onto Frozen 10 m TESSERA v2.0 Embeddings: Algorithm Theoretical Basis, Open Python SDK, and Seasonal Level-3 GeoTIFF Specification*  
 **Standalone NISAR-TESSERA Python SDK (`AGPL-3.0-or-later`):** https://github.com/amitportal/nisar-tessera-sdk  
 **Zenodo 48-Site Offline-Replay Archive (`AGPL-3.0-or-later`):** [https://doi.org/10.5281/zenodo.25704963](https://doi.org/10.5281/zenodo.25704963) (`10.5281/zenodo.25704963`)  
 **Companion Explorer URL:** https://amitportal.github.io/geoplugin-explorer  
@@ -70,7 +70,7 @@ Never commit `.env` or tokens. After creating your remote D1 database and deploy
 
 ## Citation
 
-If you use this explorer, the Marimo WebAssembly embedding lab, or the GeoPlugin study results, please cite the EarthArXiv preprint:
+If you use this explorer, the Marimo WebAssembly embedding lab, or the GeoPlugin study results, please cite the EarthArXiv preprints (`10.31223/X5FV7Q` and `10.31223/X51N89`):
 
 ```bibtex
 @misc{kumar2026geoplugin,
@@ -81,6 +81,16 @@ If you use this explorer, the Marimo WebAssembly embedding lab, or the GeoPlugin
   publisher    = {EarthArXiv},
   doi          = {10.31223/X5FV7Q},
   url          = {https://doi.org/10.31223/X5FV7Q}
+}
+
+@misc{kumar2026nisaratbd,
+  author       = {Kumar, Amit},
+  title        = {Streaming NISAR L-Band Radar onto Frozen 10 m TESSERA v2.0 Embeddings: Algorithm Theoretical Basis, Open Python SDK, and Seasonal Level-3 GeoTIFF Specification},
+  year         = {2026},
+  month        = dec,
+  publisher    = {EarthArXiv},
+  doi          = {10.31223/X51N89},
+  url          = {https://doi.org/10.31223/X51N89}
 }
 ```
 

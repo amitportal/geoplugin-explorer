@@ -525,7 +525,7 @@ def _(np):
                 "**Verified `D5` No-GWETTOP Check & Open Reproducibility:** Dropping modeled `MERRA-2 GWETTOP` kept "
                 "USCRN `5 cm` mean station RMSE at **`0.0941 m^3/m^3`** (vs `0.1249` frozen TESSERA baseline; pooled `0.1029`). "
                 "All code, `.geoplugin.json` specs, 48-site Zenodo archive (`10.5281/zenodo.25704963`), and EarthArXiv "
-                "preprint (`10.31223/X5FV7Q`) are open under `AGPL-3.0-or-later` / `CC BY 4.0`."
+                "preprints (`10.31223/X5FV7Q`, ATBD `10.31223/X51N89`) are open under `AGPL-3.0-or-later` / `CC BY 4.0`."
             ),
             "quiz_question": "Test Your Intuition: Why does the D5 sensitivity ablation restrict meteorology strictly to timestamps before the satellite overpass (< floor(t_utc)) and test removing modeled GWETTOP?",
             "quiz_options": [
@@ -737,7 +737,7 @@ def _(np):
             "verified": (
                 "**सत्यापित `D5` No-GWETTOP जाँच व खुला शोध:** `MERRA-2 GWETTOP` हटाने पर भी USCRN 5 cm औसत स्टेशन RMSE "
                 "**`0.0941 m^3/m^3`** रहा (स्थिर TESSERA `0.1249` से काफ़ी कम)। सभी कोड, `.geoplugin.json`, 48-साइट Zenodo "
-                "डेटा (`10.5281/zenodo.25704963`) और EarthArXiv शोध पत्र (`10.31223/X5FV7Q`) `AGPL-3.0-or-later` / `CC BY 4.0` पर खुले हैं।"
+                "डेटा (`10.5281/zenodo.25704963`) और EarthArXiv शोध पत्र (`10.31223/X5FV7Q`, ATBD `10.31223/X51N89`) `AGPL-3.0-or-later` / `CC BY 4.0` पर खुले हैं।"
             ),
             "quiz_question": "अपनी समझ जाँचें: D5 परीक्षण में मौसम डेटा को सख्ती से उपग्रह ओवरपास से पहले (< floor(t_utc)) तक सीमित क्यों रखा गया और GWETTOP हटाकर क्यों जाँचा गया?",
             "quiz_options": [
