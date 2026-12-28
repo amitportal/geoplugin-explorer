@@ -533,17 +533,42 @@ export async function streamAndProcessRegionLocally(params: {
     pixelFeatures.push(row);
   }
 
+  const channelUnits = [
+    'normalized_deg',
+    'unitless',
+    'unitless',
+    'normalized_m',
+    'normalized_m',
+    'normalized_m',
+    'normalized_m',
+    'unitless',
+    'binary_flag',
+    'log_m_norm',
+    'density_norm',
+    'binary_flag',
+    'normalized_dB',
+    'unitless',
+    'coherence_0_1',
+    'normalized_K',
+  ];
+
   const manifest = buildGeoPluginManifest({
-    pluginId: `GeoPlugin_Region_${regionName.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 24)}`,
+    pluginId: `GeoPlugin_Region_${regionName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || 'Custom'}`,
     spatialClass: 'class_1_fine_surface',
     nativeSupportRadiusM: 30,
     bbox,
     channelNames,
+    units: channelUnits,
     validityChannelIndices: [11],
     temporalMode: 'monsoon_2026_all_weather',
     timeWindowUtc: ['2026-06-01T00:00:00Z', '2026-10-15T23:59:59Z'],
     gridWidthPx: W,
     gridHeightPx: H,
+    sourceProvenance: {
+      region_name: regionName,
+      streams_succeeded: streamsSucceeded,
+      preview_grid_note: `Browser preview grid (${H}x${W}) snapped to ${utm.epsg} 10 m integer UTM origin; companion GeoTIFF download uses geographic EPSG:4326 preview coordinates.`,
+    },
   });
 
   // Partition into 4 spatial quadrants for within-region spatial ICC diagnostics

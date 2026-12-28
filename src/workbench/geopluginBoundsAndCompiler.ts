@@ -11,38 +11,27 @@
  */
 
 import { computeMacroF1, fitLogisticProbe } from './localProbes';
+import {
+  GEOPLUGIN_SPEC_VERSION,
+  VALID_UTM_CRS_RE,
+  validateGeoPluginManifestObject,
+  type GeoPluginManifest,
+  type ScaleType,
+  type SpatialClass,
+  type TemporalMode,
+} from './manifestSchema';
 
-export const GEOPLUGIN_SPEC_VERSION = '0.1.0';
+export {
+  GEOPLUGIN_SPEC_VERSION,
+  VALID_UTM_CRS_RE,
+  validateGeoPluginManifestObject,
+  type GeoPluginManifest,
+  type ScaleType,
+  type SpatialClass,
+  type TemporalMode,
+};
 export const SITE_ICC_SHORTCUT_THRESHOLD = 0.50;
-
-export type SpatialClass =
-  | 'class_1_fine_surface'
-  | 'class_2_coarse_forcing'
-  | 'class_3_activity_flow';
-
-export type ScaleType = 'metric_preserving' | 'unit_sphere_int8';
-
-export interface GeoPluginManifest {
-  spec_version: string;
-  plugin_id: string;
-  version: string;
-  license: string;
-  author: string;
-  spatial_class: SpatialClass;
-  scale_type: ScaleType;
-  native_support_radius_m: number;
-  crs: string;
-  pixel_size_m: number;
-  origin_x_m: number;
-  origin_y_m: number;
-  width_px: number;
-  height_px: number;
-  temporal_mode: 'static' | 'annual_2026' | 'monsoon_2026_all_weather' | 'causal_overpass_utc';
-  time_window_utc: [string, string];
-  channel_names: string[];
-  validity_channel_indices: number[];
-  bbox_wgs84?: [number, number, number, number];
-}
+export const TILE_CENTRING_REL_TOL = 1e-6;
 
 export interface UtmGridSnap {
   epsg: string;
@@ -152,34 +141,45 @@ export function buildGeoPluginManifest(params: {
   nativeSupportRadiusM: number;
   bbox: [number, number, number, number];
   channelNames: string[];
+  units?: string[];
   validityChannelIndices: number[];
-  temporalMode: GeoPluginManifest['temporal_mode'];
+  temporalMode: TemporalMode;
   timeWindowUtc: [string, string];
   gridWidthPx?: number;
   gridHeightPx?: number;
   scaleType?: ScaleType;
+  sourceProvenance?: Record<string, unknown>;
 }): GeoPluginManifest {
   const utm = snapBboxTo10mUtmGrid(params.bbox);
+  const units =
+    params.units && params.units.length === params.channelNames.length
+      ? [...params.units]
+      : params.channelNames.map(() => 'normalized');
   return {
-    spec_version: GEOPLUGIN_SPEC_VERSION,
     plugin_id: params.pluginId,
-    version: '0.3.0',
-    license: 'AGPL-3.0-or-later',
-    author: 'Amit Kumar <k.a.m.i.t@protonmail.com>',
+    spec_version: GEOPLUGIN_SPEC_VERSION,
     spatial_class: params.spatialClass,
-    scale_type: params.scaleType ?? 'metric_preserving',
     native_support_radius_m: params.nativeSupportRadiusM,
-    crs: utm.epsg,
+    scale_type: params.scaleType ?? 'metric_preserving',
+    temporal_mode: params.temporalMode,
+    grid_crs: utm.epsg,
     pixel_size_m: 10.0,
     origin_x_m: utm.originXM,
     origin_y_m: utm.originYM,
-    width_px: params.gridWidthPx ?? utm.widthPx,
-    height_px: params.gridHeightPx ?? utm.heightPx,
-    temporal_mode: params.temporalMode,
-    time_window_utc: params.timeWindowUtc,
+    shape_hw: [params.gridHeightPx ?? utm.heightPx, params.gridWidthPx ?? utm.widthPx],
+    start_utc: params.timeWindowUtc[0],
+    end_utc: params.timeWindowUtc[1],
     channel_names: [...params.channelNames],
+    units,
     validity_channel_indices: [...params.validityChannelIndices],
-    bbox_wgs84: params.bbox,
+    source_provenance: {
+      license: 'AGPL-3.0-or-later',
+      author: 'Amit Kumar <k.a.m.i.t@protonmail.com>',
+      generator: 'GeoPlugin_Explorer_Browser',
+      bbox_wgs84: params.bbox,
+      ...(params.sourceProvenance ?? {}),
+    },
+    requires_site_centring_audit: params.nativeSupportRadiusM >= 1000.0,
   };
 }
 
@@ -298,7 +298,8 @@ export function computeChannelSiteIcc(
 /**
  * Exact TypeScript port of `fit_transform_channel_icc_projection` (`geoplugin/weight_compiler.py`):
  * Computes per-channel site ICC on training-site uniform pixels only, keeps low-ICC channels bit-identical,
- * and projects high-ICC channels (`>= threshold`) orthogonal to each tile's own uniform-pixel mean.
+ * and projects high-ICC channels (`>= threshold`) orthogonal to each tile's own uniform-pixel mean,
+ * zeroing site-constant channels within `TILE_CENTRING_REL_TOL` (`1e-6`).
  */
 export function applyChannelIccProjector(
   features: number[][],
@@ -306,12 +307,14 @@ export function applyChannelIccProjector(
   uniformMask?: number[],
   iccThreshold = SITE_ICC_SHORTCUT_THRESHOLD,
   precomputedFlaggedIndices?: number[],
+  minUniformRef = 2,
 ): {
   projected: number[][];
   iccPerChannel: number[];
   flaggedIndices: number[];
   meanIcc: number;
   maxIcc: number;
+  minUniformRef: number;
 } {
   const { iccPerChannel, meanIcc, maxIcc } = computeChannelSiteIcc(features, siteIds, uniformMask);
   const flaggedIndices =
@@ -323,37 +326,42 @@ export function applyChannelIccProjector(
 
   const projected = features.map((r) => [...r]);
   if (flaggedIndices.length === 0) {
-    return { projected, iccPerChannel, flaggedIndices, meanIcc, maxIcc };
+    return { projected, iccPerChannel, flaggedIndices, meanIcc, maxIcc, minUniformRef };
   }
 
-  const siteRefMeans = new Map<string, Map<number, number>>();
   const uniqSites = Array.from(new Set(siteIds));
   for (const s of uniqSites) {
+    const allIdx: number[] = [];
     const refRows: number[][] = [];
-    const allRows: number[][] = [];
     for (let i = 0; i < features.length; i++) {
       if (siteIds[i] !== s) continue;
-      allRows.push(features[i]);
+      allIdx.push(i);
       if (!uniformMask || uniformMask[i] > 0) refRows.push(features[i]);
     }
-    const useRows = refRows.length >= 2 ? refRows : allRows;
-    const meanMap = new Map<number, number>();
+    const useRows = refRows.length >= minUniformRef ? refRows : allIdx.map((idx) => features[idx]);
     for (const ch of flaggedIndices) {
       let sum = 0;
       for (const r of useRows) sum += r[ch];
-      meanMap.set(ch, sum / Math.max(1, useRows.length));
-    }
-    siteRefMeans.set(s, meanMap);
-  }
+      const mean = sum / Math.max(1, useRows.length);
 
-  for (let i = 0; i < projected.length; i++) {
-    const meanMap = siteRefMeans.get(siteIds[i]);
-    if (!meanMap) continue;
-    for (const ch of flaggedIndices) {
-      projected[i][ch] = features[i][ch] - (meanMap.get(ch) ?? 0);
+      let minV = Infinity;
+      let maxV = -Infinity;
+      let maxAbsDiff = 0;
+      for (const idx of allIdx) {
+        const v = features[idx][ch];
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+        const absD = Math.abs(v - mean);
+        if (absD > maxAbsDiff) maxAbsDiff = absD;
+      }
+      const tol = TILE_CENTRING_REL_TOL * Math.max(1.0, Math.abs(mean));
+      const isConst = maxV - minV <= tol || maxAbsDiff <= tol;
+      for (const idx of allIdx) {
+        projected[idx][ch] = isConst ? 0.0 : features[idx][ch] - mean;
+      }
     }
   }
-  return { projected, iccPerChannel, flaggedIndices, meanIcc, maxIcc };
+  return { projected, iccPerChannel, flaggedIndices, meanIcc, maxIcc, minUniformRef };
 }
 
 export function validateGeoPluginBounds(
@@ -362,40 +370,17 @@ export function validateGeoPluginBounds(
   siteIds?: string[],
   uniformMask?: number[],
 ): BoundsAuditResult {
-  const issues: string[] = [];
-  const requiredFields: (keyof GeoPluginManifest)[] = [
-    'spec_version',
-    'plugin_id',
-    'version',
-    'license',
-    'author',
-    'spatial_class',
-    'scale_type',
-    'native_support_radius_m',
-    'crs',
-    'pixel_size_m',
-    'origin_x_m',
-    'origin_y_m',
-    'width_px',
-    'height_px',
-    'temporal_mode',
-    'time_window_utc',
-    'channel_names',
-    'validity_channel_indices',
-  ];
-  for (const k of requiredFields) {
-    if (manifest[k] === undefined || manifest[k] === null) {
-      issues.push(`Missing manifest field: ${String(k)}`);
-    }
-  }
+  const schemaCheck = validateGeoPluginManifestObject(manifest);
+  const issues: string[] = [...schemaCheck.errors];
 
   const utmSnapped10m =
-    /^EPSG:(326|327)\d{2}$/.test(manifest.crs) &&
+    typeof manifest.grid_crs === 'string' &&
+    VALID_UTM_CRS_RE.test(manifest.grid_crs) &&
     Math.abs(manifest.pixel_size_m - 10.0) < 1e-6 &&
-    manifest.origin_x_m % 10 === 0 &&
-    manifest.origin_y_m % 10 === 0;
-  if (!utmSnapped10m) {
-    issues.push('Grid must use projected 10.0 m UTM (EPSG:326xx/327xx) with origins snapped to multiples of 10 m.');
+    (Math.abs(manifest.origin_x_m % 10) <= 1e-6 || Math.abs(Math.abs(manifest.origin_x_m % 10) - 10) <= 1e-6) &&
+    (Math.abs(manifest.origin_y_m % 10) <= 1e-6 || Math.abs(Math.abs(manifest.origin_y_m % 10) - 10) <= 1e-6);
+  if (!utmSnapped10m && !issues.some((s) => s.includes('grid_crs') || s.includes('origin_'))) {
+    issues.push('Grid must use projected 10.0 m UTM (EPSG:32601-32660 / 32701-32760) with origins snapped to multiples of 10 m.');
   }
 
   const supportUnder1000m = manifest.native_support_radius_m < 1000;
@@ -447,10 +432,10 @@ export function validateGeoPluginBounds(
   }
 
   const directAdditivePass =
-    utmSnapped10m && finite100Pct && supportUnder1000m && nonClassII && iccMeasured && maxIcc < SITE_ICC_SHORTCUT_THRESHOLD;
+    schemaCheck.valid && utmSnapped10m && finite100Pct && supportUnder1000m && nonClassII && iccMeasured && maxIcc < SITE_ICC_SHORTCUT_THRESHOLD;
 
   return {
-    manifestValid: issues.filter((s) => s.startsWith('Missing manifest')).length === 0,
+    manifestValid: schemaCheck.valid,
     utmSnapped10m,
     finite100Pct,
     supportUnder1000m,
@@ -534,11 +519,23 @@ export function parseSafetensorsHeader(buffer: ArrayBuffer): {
   return { headerByteLen, header: JSON.parse(jsonStr) };
 }
 
+export interface CompiledWeightsMetadataInput {
+  featureChannelNames?: string[];
+  projectedChannelIndices?: number[];
+  minUniformRef?: number;
+  tileCentringRelTol?: number;
+  hostDim?: number;
+  hostCheckpoint?: string;
+  pluginStack?: string;
+  compiler?: string;
+}
+
 /**
  * Browser-side Convex ForwardWeightCompiler:
  * Evaluates dual-block plugin gain `tau` across spatially grouped folds, folds standardizers + `tau`
  * into compact raw-feature matrices (`w_host_raw`, `w_plugin_raw`, `bias_raw`), and packs a `< 20 KB`
- * portable `.safetensors` artifact directly in browser memory.
+ * self-contained `.safetensors` readout bundle (including channel order, ICC projection indices,
+ * and tile-centring metadata matching `geoplugin.weight_compiler.predict_from_self_contained_safetensors`).
  */
 export function compileForwardWeights(
   zHost: number[][],
@@ -546,6 +543,7 @@ export function compileForwardWeights(
   labels: string[],
   siteGroups: string[],
   tauGrid: number[] = [0.0, 0.35, 0.65, 1.0, 1.45],
+  bundleMeta?: CompiledWeightsMetadataInput,
 ): CompiledDualBlockWeights {
   const N = zHost.length;
   const dHost = zHost[0].length;
@@ -622,6 +620,16 @@ export function compileForwardWeights(
     biasRaw[k] = b;
   }
 
+  const featureChannelNames =
+    bundleMeta?.featureChannelNames && bundleMeta.featureChannelNames.length === dPlugin
+      ? [...bundleMeta.featureChannelNames]
+      : Array.from({ length: dPlugin }, (_, i) => `ch_${i}`);
+  const projectedChannelIndices = (bundleMeta?.projectedChannelIndices ?? []).filter(
+    (idx) => Number.isInteger(idx) && idx >= 0 && idx < dPlugin,
+  );
+  const minUniformRef = bundleMeta?.minUniformRef ?? 2;
+  const tileCentringRelTol = bundleMeta?.tileCentringRelTol ?? TILE_CENTRING_REL_TOL;
+
   const classIdxArr = BigInt64Array.from(fullModel.classes.map((_, i) => BigInt(i)));
   const safetensorsBuffer = writeSafetensorsBuffer(
     {
@@ -632,8 +640,16 @@ export function compileForwardWeights(
     },
     {
       spec_version: GEOPLUGIN_SPEC_VERSION,
-      compiler: 'GeoPlugin_ForwardWeightCompiler_WASM',
+      compiler: bundleMeta?.compiler ?? 'GeoPlugin_ForwardWeightCompiler_WASM',
       selected_tau: String(selectedTau),
+      host_dim: String(bundleMeta?.hostDim ?? dHost),
+      host_checkpoint: bundleMeta?.hostCheckpoint ?? 'TESSERA_v2_browser_host_features',
+      plugin_stack: bundleMeta?.pluginStack ?? 'custom_browser_plugin',
+      feature_channel_names: JSON.stringify(featureChannelNames),
+      projected_channel_indices: JSON.stringify(projectedChannelIndices),
+      min_uniform_ref: String(minUniformRef),
+      tile_centring_rel_tol: String(tileCentringRelTol),
+      class_labels: JSON.stringify(fullModel.classes),
       classes_json: JSON.stringify(fullModel.classes),
       license: 'AGPL-3.0-or-later',
     },
@@ -669,6 +685,76 @@ export function compileForwardWeights(
     safetensorsBuffer,
     predict,
   };
+}
+
+/**
+ * Self-contained browser inference directly from an exported `.safetensors` readout bundle:
+ * reads `projected_channel_indices`, `min_uniform_ref`, `class_labels`, and raw weights from the
+ * binary header so unprojected plugin features can be scored without external configuration.
+ */
+export function predictFromSafetensorsBuffer(
+  buffer: ArrayBuffer,
+  zRaw: number[][],
+  sUnprojectedRaw: number[][],
+  siteIds: string[],
+  uniformMask?: number[],
+): string[] {
+  const { headerByteLen, header } = parseSafetensorsHeader(buffer);
+  const dataBase = 8 + headerByteLen;
+  const meta = (header.__metadata__ ?? {}) as Record<string, string>;
+
+  const readF64Tensor = (name: string): { shape: number[]; data: Float64Array } => {
+    const entry = header[name] as { dtype: string; shape: number[]; data_offsets: [number, number] } | undefined;
+    if (!entry) throw new Error(`Missing tensor "${name}" in .safetensors bundle.`);
+    const [start, end] = entry.data_offsets;
+    const slice = buffer.slice(dataBase + start, dataBase + end);
+    return { shape: entry.shape, data: new Float64Array(slice) };
+  };
+
+  const wHost = readF64Tensor('w_host_raw');
+  const wPlugin = readF64Tensor('w_plugin_raw');
+  const bias = readF64Tensor('bias_raw');
+  const [K, dHost] = wHost.shape;
+  const dPlugin = wPlugin.shape[1] ?? 0;
+
+  const classLabels: string[] = meta.class_labels
+    ? (JSON.parse(meta.class_labels) as string[])
+    : meta.classes_json
+      ? (JSON.parse(meta.classes_json) as string[])
+      : Array.from({ length: K }, (_, i) => String(i));
+  const projectedIndices: number[] = meta.projected_channel_indices
+    ? (JSON.parse(meta.projected_channel_indices) as number[])
+    : [];
+  const minUniformRef = meta.min_uniform_ref ? Number.parseInt(meta.min_uniform_ref, 10) : 2;
+
+  const sProc =
+    projectedIndices.length > 0 && dPlugin > 0
+      ? applyChannelIccProjector(
+          sUnprojectedRaw,
+          siteIds,
+          uniformMask,
+          SITE_ICC_SHORTCUT_THRESHOLD,
+          projectedIndices,
+          minUniformRef,
+        ).projected
+      : sUnprojectedRaw;
+
+  const out: string[] = [];
+  for (let i = 0; i < zRaw.length; i++) {
+    let bestK = 0;
+    let bestScore = -Infinity;
+    for (let k = 0; k < K; k++) {
+      let score = bias.data[k];
+      for (let d = 0; d < dHost; d++) score += wHost.data[k * dHost + d] * zRaw[i][d];
+      for (let d = 0; d < dPlugin; d++) score += wPlugin.data[k * dPlugin + d] * sProc[i][d];
+      if (score > bestScore) {
+        bestScore = score;
+        bestK = k;
+      }
+    }
+    out.push(classLabels[bestK]);
+  }
+  return out;
 }
 
 /** Instant TEE-style cosine similarity search across pixels (100% client-side). */

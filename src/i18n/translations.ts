@@ -289,9 +289,9 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       'Attach free radar, terrain slope, thermal cooling, and OpenStreetMap road layers directly beside frozen 10 m TESSERA v2.0 satellite embeddings on an ordinary laptop or web browser. Explore live 3D physics below, test any district or village on your own machine, walk through our 6-step tutorial, or join our Open Letter to NASA & ISRO.',
     homeQuickStartHeading: 'Choose Where to Start',
     qs1Title: 'Explore 3D Satellite Physics',
-    qs1Desc: 'See why 24.2 cm NISAR radar pierces monsoon clouds and crop canopies right on this Home page.',
+    qs1Desc: 'See how 24.2 cm NISAR L-band radar penetrates clouds and senses canopy structure and surface moisture right on this Home page.',
     qs2Title: 'Test Any Village or District',
-    qs2Desc: 'Auto-download free DEM, roads, and rainfall locally on your CPU and export 10 m GeoTIFFs for QGIS.',
+    qs2Desc: 'Auto-download free DEM, roads, and rainfall locally on your CPU and export preview GeoTIFFs, .geoplugin.json manifests, and .safetensors readouts.',
     qs3Title: '6-Step Interactive Tutorial',
     qs3Desc: 'Learn how the 120-site study works with animations, intuition checks, and live auto-running Python.',
     qs4Title: 'Open Letter to NASA & ISRO',
@@ -308,11 +308,11 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     glossaryItems: [
       {
         term: 'TESSERA v2.0 (Frozen 10 m Host Map)',
-        body: 'An open planetary satellite map that summarizes one full year of Sentinel-1 and Sentinel-2 observations into 128 numbers for every 10 m × 10 m ground square. We keep its 2-billion-parameter model 100% frozen.',
+        body: 'An open planetary satellite map that summarizes one full year of Sentinel-1 and Sentinel-2 observations into 128 numbers for every 10 m × 10 m ground square. We keep its 2B-S (7.11M-param) and 2B-L (43.83M-param) student checkpoints 100% frozen.',
       },
       {
         term: 'NASA-ISRO NISAR & 24.2 cm L-Band Radar',
-        body: 'A free global radar satellite using 24.2 cm waves (roughly a school ruler long) that travel straight through monsoon clouds and upper crop leaves to sense tree trunks, standing water, and the top 5 cm of wet soil.',
+        body: 'A free global radar satellite (launched July 2025; 2026 science observations evaluated here) using 24.2 cm waves that travel through clouds and respond to canopy structure, standing water, and near-surface soil moisture under suitable conditions.',
       },
       {
         term: 'GeoPlugin (Tile-Boundary Physical Layer)',
@@ -336,7 +336,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       },
       {
         term: 'Tiny .safetensors Readout Bundle (3.7–13.1 KB)',
-        body: 'The entire trained downstream model exported from your browser or laptop: smaller than a single phone icon, carrying exact channel order and tile-centring flags, running offline in under 1 millisecond.',
+        body: 'The compiled downstream linear readout weights exported from your browser or laptop (3.7–13.1 KB across all 8 study readouts; 13.1 KB for P6.3), carrying exact channel order and tile-centring flags and running offline in under 1 millisecond.',
       },
     ],
     story60Heading: 'This Research in 60 Seconds — Problem, Method & Verified 120-Site Findings',
@@ -344,17 +344,17 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       {
         badge: '1 · The Problem',
         title: 'Monsoon Clouds Blind Optical AI — & Retraining Needs Supercomputers',
-        body: 'Daylight satellite cameras turn blank white under India’s 4-month monsoon clouds. Meanwhile, whenever a new radar satellite like NASA-ISRO NISAR launches, retraining a 2-billion-parameter Earth model (TESSERA) takes data-center GPUs that district offices and university labs do not have.',
+        body: 'Daylight satellite cameras turn blank white under India’s 4-month monsoon clouds. Meanwhile, whenever a new radar satellite like NASA-ISRO NISAR delivers observations, retraining a global Earth foundation model (TESSERA) takes data-center GPUs that district offices and university labs do not have.',
       },
       {
         badge: '2 · Our Method (GeoPlugin)',
         title: 'Snap Free Physical Layers Beside a Frozen 10 m Atlas',
-        body: 'Keep TESSERA’s 10 m map 100% frozen. Align free 24.2 cm cloud-piercing radar, 30 m hill slope & drainage, 210 m local crop cooling, and OpenStreetMap roads onto the exact same 10 m grid, remove regional climate shortcuts (Site ICC), and fit a 4–13 KB linear model on an ordinary laptop CPU.',
+        body: 'Keep TESSERA’s 10 m map 100% frozen. Align free 24.2 cm radar, 30 m hill slope & drainage, 210 m local crop cooling, and OpenStreetMap roads onto the exact same 10 m integer UTM grid, audit regional climate shortcuts (Site ICC), and fit a 3.7–13.1 KB linear readout on an ordinary laptop CPU.',
       },
       {
         badge: '3 · What 120 Sites Proved',
         title: 'Confirmed Wins Across 36 Locked Tests — & Honest Limits',
-        body: 'Monsoon clouds: improved 45/48 Indian landscapes using 6.2 MB free data/tile. 5 cm soil moisture: 12 simple radar formulas beat a 752k-parameter neural network on 11/12 USCRN stations and resolved 400× sharper 10 m detail than NASA’s 200 m product. 3D forests: improved 15/15 sites. Honest limits (coarse uncentred weather, FiLM, stale crop labels) are published openly.',
+        body: 'Monsoon clouds: improved 45/48 Indian landscapes using 6.20 MiB mixed median free data/tile (n = 103). 5 cm soil moisture: 12 simple radar formulas beat a 752k-parameter neural network on 11/12 USCRN stations, and a 10 m grid splits each 200 m cell into 400 squares alongside lower pooled error on matched frames (n = 70). 3D forests: improved 15/15 sites. Honest limits (coarse uncentred weather, FiLM, stale crop labels) are published openly.',
       },
     ],
     t1PrivacyBadge: '100% Browser CPU & WASM',
@@ -383,8 +383,8 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     roleMessages: {
       all: 'Explore the 3D multi-sensor stack and satellite physics right below, test any region locally in Tab 2, walk through the 6-step Interactive Tutorial in Tab 3, or read and sign the NASA & ISRO Open Letter in Tab 4.',
       farmer: 'Agriculture, FPOs & Village Water Teams: Monsoon clouds block daylight satellite cameras for four months. Our 120-site tests confirm that adding zero-account all-weather radar, terrain slopes, and roads (6.20 MiB mixed median per 11 km block) beside 10 m TESSERA restores monsoon land mapping on 45 of 48 Indian landscapes and runs offline on a smartphone in under 1 ms.',
-      gis: 'GIS & Hydrology Practitioners: Auto-download Copernicus DEM, OpenStreetMap corridors, NASA POWER, and shared NASA radar test cases right inside Tab 2, audit the 16-field .geoplugin.json contract and 10 m UTM snapping, and export Float32 GeoTIFFs for QGIS plus 3.7–13.1 KB self-contained .safetensors weights.',
-      research: 'Earth Observation & ML Researchers: Inspect all 36 locked primary tests (10 confirmed multi-sensor Holm wins + H2.3 win, 0 multi-sensor losses, 0.0-diff CPU replay), compare unprojected vs ChannelICCProjector stacks live in the WebAssembly Marimo lab (Tab 3), and review simpler baselines and nulls transparently.',
+      gis: 'GIS & Hydrology Practitioners: Auto-download Copernicus DEM, OpenStreetMap corridors, NASA POWER, and local NASA radar test-case baselines right inside Tab 2, audit the 16-field .geoplugin.json contract and 10 m UTM snapping, and export WGS84 preview Float32 GeoTIFFs for QGIS plus 3.7–13.1 KB self-contained .safetensors readout weights.',
+      research: 'Earth Observation & ML Researchers: Inspect all 36 locked primary tests (10 confirmed candidate wins — 10/26 multi-sensor Holm wins with 0 multi-sensor losses — plus 1 confirmed H2 loss for the learned sidecar and 25 unconfirmed, 0.0-diff CPU replay), compare unprojected vs ChannelICCProjector stacks live in the WebAssembly Marimo lab (Tab 3), and review simpler baselines and nulls transparently.',
     },
     t1StackTitle: '3D Tile-Boundary Plugin Stack (Drag to Orbit)',
     t1StackLead: 'Watch how physical and road-corridor layers snap onto the exact 10 m integer UTM grid beside frozen TESSERA v2.0 without modifying a single backbone weight.',
@@ -405,8 +405,8 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     t1CloudLabel: 'Monsoon Cloud Cover',
     t1CanopyLabel: 'Crop / Tree Canopy Density',
     t1MoistureLabel: 'Topsoil Wetness (top 5 cm)',
-    t1VillageTitle: '400× Sharper Farm Detail & Lower Moisture Error',
-    t1VillageLead: 'Official NASA 200 m L3_SME2 averages 4 hectares (~10 acres) into 1 value. In our retrospective USCRN benchmark, adding multi-sensor GeoPlugins cuts pooled error from 0.117 to 0.087 m³/m³ on identical quality-checked frames (n = 70; 0.090 without GWETTOP) while separating 400 individual 10 m cells.',
+    t1VillageTitle: '400× Finer 10 m Pixel Grid & Lower Pooled Moisture Error',
+    t1VillageLead: 'Official NASA 200 m L3_SME2 averages 4 hectares (~10 acres) into 1 value, whereas a 10 m grid contains 400 cells per 200 m square. In our retrospective USCRN 5 cm probe benchmark, adding multi-sensor GeoPlugins lowered descriptive pooled RMSE from 0.11745 to 0.0870 m³/m³ on identical quality-checked frames (n = 70; 5/7 stations, exploratory p = 0.51562; 0.090 without GWETTOP).',
     t1Btn200m: 'Official 200 m Pixel (1 value)',
     t1Btn10m: '10 m TESSERA + GeoPlugin (400 values)',
     t1RainShiftLabel: 'Monsoon Rain Shift',
@@ -441,7 +441,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     t2MapSimTitle: 'Interactive Map — Click Any Spot to Inspect & Find Matching Places',
     t2AuditTitle: 'Bounds Audit, Stream Log & Sample Rows',
     t2ResultsTitle: 'Results',
-    t2BtnDlTif: 'Download Float32 GeoTIFF (.tif for QGIS)',
+    t2BtnDlTif: 'Download Preview Float32 GeoTIFF (.tif, WGS84)',
     t2BtnDlManifest: 'Download .geoplugin.json Manifest',
     t2BtnDlSafetensors: 'Download Compiled Weights (.safetensors)',
     t2BtnDlCsv: 'Download Features & Predictions (.csv)',
@@ -487,12 +487,12 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       <p><strong>Subject:</strong> Making Open 2026 NISAR L-Band Radar Immediately Usable at 10-Metre Resolution Through Seasonal Summary COGs and Open Tile-Boundary Manifests</p>
       <p>Dear NASA and ISRO Teams,</p>
       <p>Making global 2026 NISAR L-band radar data free and open is an extraordinary service to public science. Yet across our 120-site empirical evaluation spanning 108 Indian landscapes and 12 NOAA USCRN buried soil-moisture stations (36 locked primary tests, bit-exact 0.0-diff CPU replay), we saw a wide practical gap between data being technically free and data being usable by state water offices, farming cooperatives, forestry teams, and regional universities without data-center GPUs.</p>
-      <p>Today, extracting a single season of L-band backscatter and 12-to-36-day interferometric coherence over one 11 km block requires wrestling with 30 to 50 GB of raw HDF5 swaths or custom byte-range parsers (median 828.9 MiB and 425 CPU s per Indian tile in our archive). At the same time, our study shows that twelve deterministic arithmetic summaries (<code>NISAR_Stats_12D</code>) beat a 752,545-parameter self-supervised neural encoder on 11 of 12 real soil-moisture stations (0.1061 vs 0.1319 m&sup3;/m&sup3; mean station RMSE, Holm p = 0.00391) and, in our retrospective multi-sensor benchmark paired with frozen 10 m <code>TESSERA v2.0</code>, terrain, and pre-overpass meteorology, lower mean station RMSE from 0.1249 to 0.0893 m&sup3;/m&sup3; (0.0941 without modeled <code>GWETTOP</code>; descriptive pooled RMSE 0.0870 vs 0.1175 for official 200 m <code>L3_SME2</code> on identical quality-checked frames, n = 70). Our standalone open-source Python SDK (<a href="${sdkUrl}" target="_blank" rel="noopener">nisar-tessera-sdk</a>, AGPL-3.0-or-later) demonstrates this end-to-end: streaming one live 2026 pass over an Indian 0.1&deg; tile in 46.56 MiB with 0.0 float16 difference and exporting a ready-to-use 19.03 MiB 12-band Float32 COG paired with a validated <code>.geoplugin.json</code> manifest. All 48 processed benchmark sites are archived on <a href="${zenodoUrl}" target="_blank" rel="noopener">Zenodo (${zenodoDoi})</a> for offline replay without NASA credentials, and the companion Algorithm Theoretical Basis Document (ATBD) and Level-3 seasonal COG specification preprint is published on <a href="${atbdUrl}" target="_blank" rel="noopener">EarthArXiv (${atbdDoi})</a>.</p>
+      <p>Today, extracting a single season of L-band backscatter and 12-to-36-day interferometric coherence over one 11 km block requires wrestling with 30 to 50 GB of raw HDF5 swaths or custom byte-range parsers (median 828.93 MiB total network transfer and 425.22 CPU s across 16 measured Indian tiles in our archive). At the same time, our study shows that twelve deterministic arithmetic summaries (<code>NISAR_Stats_12D</code>) beat a 752,545-parameter self-supervised neural encoder on 11 of 12 real 5 cm USCRN soil-moisture stations (0.1061 vs 0.1319 m&sup3;/m&sup3; mean station RMSE, Holm p = 0.00391) and, in our retrospective multi-sensor benchmark paired with frozen 10 m <code>TESSERA v2.0</code>, terrain, and pre-overpass meteorology, lower mean station RMSE from 0.1249 to 0.0893 m&sup3;/m&sup3; (Holm p = 0.00293; 0.0941 without modeled <code>GWETTOP</code>, exploratory p_raw = 0.00098; descriptive pooled RMSE 0.0870 vs 0.11745 for official 200 m <code>L3_SME2</code> on identical quality-checked frames, n = 70, 5/7 stations, exploratory p = 0.51562). Our standalone open-source Python SDK (<a href="${sdkUrl}" target="_blank" rel="noopener">nisar-tessera-sdk</a>, AGPL-3.0-or-later) demonstrates this end-to-end on one live 2026 F16 pass documented in the companion ATBD: streaming an Indian 0.1&deg; tile in 46.56 MiB with 0.0 float16 difference and exporting a ready-to-use 19.03 MiB 12-band Float32 COG paired with a validated <code>.geoplugin.json</code> manifest. All 48 processed benchmark sites are archived on <a href="${zenodoUrl}" target="_blank" rel="noopener">Zenodo (${zenodoDoi})</a> for offline replay without NASA credentials, and the companion Algorithm Theoretical Basis Document (ATBD) and Level-3 seasonal COG specification preprint is published on <a href="${atbdUrl}" target="_blank" rel="noopener">EarthArXiv (${atbdDoi})</a>.</p>
       <h3>Three Concrete, Low-Cost Public Data Releases We Respectfully Request</h3>
-      <p><strong>1. Standard Level-3 Seasonal &amp; Annual 10 m <code>NISAR_Stats_12D</code> Cloud-Optimized GeoTIFFs (COGs):</strong> Publish pre-aggregated quarterly, monsoon-window (June 1 – October 15), and annual 12-band 10 m COGs snapped strictly to integer 10 m UTM tile grids (~15–20 MB per 0.1&deg; tile). Any district engineer or student could open cloud-piercing L-band radar in QGIS, a browser, or an offline smartphone in seconds.</p>
+      <p><strong>1. Standard Level-3 Seasonal &amp; Annual 10 m <code>NISAR_Stats_12D</code> Cloud-Optimized GeoTIFFs (COGs):</strong> Publish pre-aggregated quarterly, monsoon-window (June 1 – October 15), and annual 12-band 10 m COGs snapped strictly to integer 10 m UTM tile grids (~15–20 MB per 0.1&deg; tile). Any district engineer or student could open cloud-penetrating L-band radar in QGIS, a browser, or an offline smartphone in seconds.</p>
       <p><strong>2. Per-Pass COG or Zarr Mirrors of Five Core <code>L2_GCOV</code> &amp; <code>L2_GUNW</code> Layers:</strong> Expose <code>HHHH</code>, <code>HVHV</code>, <code>rtcGammaToSigmaFactor</code>, the pixel validity mask, and <code>GUNW coherenceMagnitude</code> as standard COGs or Zarr arrays so flood, cyclone, and crop-window teams can compute custom date windows without specialized HDF5 B-tree readers.</p>
       <p><strong>3. Open <code>.geoplugin.json</code> Tile-Boundary Manifests Across EO &amp; Foundation-Model Archives:</strong> Encourage public satellite archives and Earth foundation model publishers (including GeoTessera) to ship 16-field <code>.geoplugin.json</code> manifests enforcing integer 10 m UTM origin snapping, metric-preserving physical units (avoiding unit-sphere decibel erasure), explicit validity masks, and label-blind uniform-pixel site <code>ICC</code> diagnostics.</p>
-      <p>Respectfully submitted by the undersigned farmers, district engineers, hydrologists, educators, students, researchers, and citizens,<br/><em>Initiated by Amit Kumar (k.a.m.i.t@protonmail.com) · Evidence &amp; Open Explorer: ${canonicalUrl}</em></p>
+      <p>Open for endorsement and signatures from farmers, district engineers, hydrologists, educators, students, researchers, and citizens,<br/><em>Initiated by Amit Kumar (k.a.m.i.t@protonmail.com) · Evidence &amp; Open Explorer: ${canonicalUrl}</em></p>
     `,
     t4CopyLetterBtn: 'Copy Letter Link',
     t4ShareX: 'Share on X',
@@ -517,7 +517,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     t4SubmitSignBtn: 'Sign Open Letter to NASA & ISRO',
     t4WallTitle: 'Public Signatory Wall',
     t5ScoreTitle: 'Verified 120-Site, 36-Primary-Test Scorecard (0.0-Diff CPU Replay)',
-    t5ScoreLead: '108 Indian landscapes (36 core + 72 Pan-India expansion) + 12 USCRN stations across 8 real public streams. 10/26 multi-sensor Holm wins + 1/4 H2 win, 0 losses.',
+    t5ScoreLead: '108 Indian landscapes across 21 states (36 core + 72 Pan-India expansion) + 12 USCRN stations across 8 real public streams. Across 36 locked tests: 10 confirmed multi-sensor Holm wins (0 multi-sensor losses), 1 confirmed H2 loss (learned sidecar vs 12 stats), and 25 unconfirmed.',
     t5BtnOverview: 'Key Findings Overview',
     t5BtnAll36: 'All 36 Locked Tests (Technical)',
     t5BtnIcc: 'Empirical Site ICC Table (108 Sites)',
@@ -541,7 +541,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
         <thead><tr><th>Real-World Test (120 Sites, 8 Streams)</th><th>Verified Result (Mean Site Score Tested; Pooled Labeled Separately)</th><th>Honest Verdict</th></tr></thead>
         <tbody>
           <tr><td><strong>Monsoon Cloud Blackout (0-S2)</strong><br/>48 Indian test sites (32 expansion-only)</td><td><code>ZeroAccount_AllWeather_22D</code> (6.20 MiB mixed med., n=103) lifted mean site F1 <code>0.1840 &rarr; 0.2687</code> (45/48 sites; pooled <code>0.2754 &rarr; 0.3730</code>; non-ALOS terrain+roads alone +0.0527; Wave-3 reanalysis). Core <code>2026 NISAR</code> stack (zero ALOS) lifted 15/16 sites (<code>0.1553 &rarr; 0.2313</code>).</td><td><span class="pill pill-ok">Confirmed Win (P2.1 &amp; P5.2)</span></td></tr>
-          <tr><td><strong>Retrospective 5 cm Topsoil Moisture</strong><br/>12 USCRN stations, 164 passes</td><td>12 zero-training NISAR stats beat a 752,545-param neural encoder on 11/12 stations (site RMSE <code>0.1061</code> vs <code>0.1319 m³/m³</code>, <code>H2.3 p_holm = 0.00391</code>). Retrospective multi-sensor fusion cut site RMSE <code>0.1249 &rarr; 0.0893</code> (<code>0.0941</code> without <code>GWETTOP</code>; pooled <code>0.0870</code> vs NASA <code>200 m SME2</code> <code>0.1175</code> on n=70; past-only <code>Met_Causal_8D</code> alone: <code>0.1012</code>).</td><td><span class="pill pill-ok">Confirmed Win (H2.3 &amp; P2.4)</span></td></tr>
+          <tr><td><strong>Retrospective 5 cm Topsoil Moisture</strong><br/>12 USCRN stations, 164 passes</td><td>12 zero-training NISAR stats beat a 752,545-param neural encoder on 11/12 stations (site RMSE <code>0.1061</code> vs <code>0.1319 m³/m³</code>, <code>H2.3 p_holm = 0.00391</code>). Retrospective multi-sensor fusion cut site RMSE <code>0.1249 &rarr; 0.0893</code> (<code>P2.4 p_holm = 0.00293</code>; <code>0.0941</code> without <code>GWETTOP</code>, exploratory <code>p_raw = 0.00098</code>; descriptive pooled <code>0.0870</code> vs NASA <code>200 m SME2</code> <code>0.11745</code> on n=70, 5/7 stations, exploratory <code>p = 0.51562</code>; past-only <code>Met_Causal_8D</code> alone: <code>0.1012</code>).</td><td><span class="pill pill-ok">Confirmed Win (H2.3 &amp; P2.4)</span></td></tr>
           <tr><td><strong>Lightweight Laptop Model (2B-S)</strong><br/>48 Indian test sites (32 expansion-only)</td><td><code>ICC(ZeroAccount_Fine_32D)</code> lifted <code>2B-S</code> mean site F1 <code>0.3537 &rarr; 0.3798</code> (44/48 sites; 30/32 expansion-only; pooled <code>0.5216 &rarr; 0.6057</code>) in 3.7–13.1 KB self-contained bundles. Unprojected plugins already reach <code>0.3764</code> (87% of gain); incremental ICC (+0.0034, p_raw = 0.11394) remains uncertain.</td><td><span class="pill pill-ok">Confirmed Win (P6.3 p_holm = 0.00006)</span></td></tr>
           <tr><td><strong>Forest Canopy Height (GEDI RH100)</strong><br/>15 Indian test sites (5,224 10 m cells)</td><td><code>GeoPlugin_Fine_38D</code> raised mean within-site Spearman <code>rho</code> <code>0.2153 &rarr; 0.3270</code> across 15/15 sites (descriptive pooled R² <code>0.1268 &rarr; 0.3283</code>, RMSE <code>8.58 &rarr; 7.53 m</code>). Plugin-only matches <code>rho</code> (<code>0.3328</code>), while <code>2B-L</code> lowers RMSE.</td><td><span class="pill pill-ok">Confirmed Win (P2.3 p_holm = 0.00031)</span></td></tr>
           <tr><td><strong>Pan-India Surface Water (JRC 1984–2024)</strong><br/>48 Indian test sites</td><td>Within-tile ICC centring moved 31–34/48 sites positively (<code>p_raw = 0.0104–0.0136</code>), but missed 6-test Holm (<code>p_holm = 0.0522–0.0544</code>).</td><td><span class="pill pill-warn">Not Confirmed</span></td></tr>
@@ -550,7 +550,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       </table>
     `,
     t5Advisories: {
-      soil: { cls: 'go', badge: 'CONFIRMED RETROSPECTIVE WIN (H2.3 & P2.4)', body: 'In our retrospective USCRN 5 cm benchmark (annual 2026 host/radar context + pre-overpass MERRA-2), zero-training NISAR_Stats_12D beats the 752,545-param neural encoder (0.1061 vs 0.1319 m³/m³ site RMSE, 11/12, H2.3 p_holm = 0.00391). Multi-sensor fusion lowers site RMSE from 0.1249 to 0.0893 m³/m³ (11/12, P2.4 p_holm = 0.00293; 0.0941 without modeled GWETTOP; pooled 0.0870 vs NASA 200 m L3_SME2 0.1175 on n = 70 frames). Note past-only Met_Causal_8D alone reaches 0.1012 site RMSE (p_raw = 0.44482 vs full stack).' },
+      soil: { cls: 'go', badge: 'CONFIRMED RETROSPECTIVE WIN (H2.3 & P2.4)', body: 'In our retrospective USCRN 5 cm benchmark (annual 2026 host/radar context + pre-overpass MERRA-2), zero-training NISAR_Stats_12D beats the 752,545-param neural encoder (0.1061 vs 0.1319 m³/m³ site RMSE, 11/12, H2.3 p_holm = 0.00391). Multi-sensor fusion lowers site RMSE from 0.1249 to 0.0893 m³/m³ (11/12, P2.4 p_holm = 0.00293; 0.0941 without modeled GWETTOP, exploratory p_raw = 0.00098; descriptive pooled 0.0870 vs NASA 200 m L3_SME2 0.11745 on n = 70 frames, 5/7 stations, exploratory p = 0.51562). Note past-only Met_Causal_8D alone reaches 0.1012 site RMSE (p_raw = 0.44482 vs full stack).' },
       monsoon: { cls: 'go', badge: 'CONFIRMED WIN ACROSS 48 INDIAN LANDSCAPES (P2.1 & P5.2)', body: 'Under controlled 0-S2 monsoon optical removal, ZeroAccount_AllWeather_22D (6.20 MiB mixed median across n = 103 tiles, zero keys) lifted mean site Macro-F1 from 0.1840 to 0.2687 across 45 of 48 test sites (pooled 0.2754 -> 0.3730, p_holm = 0.00006; 30/32 expansion-only sites; non-ALOS terrain+roads alone add +0.0527). On core 16 sites with 2026 NISAR (zero ALOS), P2.1 lifted 15/16 sites (0.1553 -> 0.2313, p_holm = 0.00037).' },
       wc2bs: { cls: 'go', badge: 'CONFIRMED WIN FOR LIGHTWEIGHT 2B-S MODEL (P4.1 & P6.3)', body: 'Attaching ICC-projected ZeroAccount_Fine_32D lifted 2B-S mean site Macro-F1 from 0.3537 to 0.3798 across 44 of 48 test sites (pooled 0.5216 -> 0.6057, P6.3 p_holm = 0.00006; 30/32 expansion-only) in 3.7–13.1 KB self-contained .safetensors bundles. Matched unprojected plugins already reach 0.3764 (+0.0227, 87% of the gain), while the incremental effect of within-tile ICC centring (+0.0034, p_raw = 0.11394) remains uncertain.' },
       canopy: { cls: 'go', badge: 'CONFIRMED WIN ON 15/15 FOREST SITES (P2.3)', body: 'Across 15 evaluable Indian test sites (5,224 10 m cell observations derived from GEDI L4A V3 footprints), GeoPlugin_Fine_38D raised mean within-site RH100 Spearman rho from 0.2153 to 0.3270 (15/15 sites, p_holm = 0.00031; descriptive pooled R² 0.1268 -> 0.3283, RMSE 8.58 -> 7.53 m). Plugin-only matches within-site rho (0.3328), while 2B-L lowers pooled RMSE.' },
@@ -580,7 +580,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       utmStack: 'Each 10 m × 10 m square on the ground carries 128 frozen TESSERA numbers. GeoPlugin aligns new radar, terrain, thermal, and road rasters onto the exact same 10 m integer UTM coordinates without retraining the AI model.',
       embedMorph: 'Every dot is a real 10 m pixel from 6 Indian landscapes. Dragging Plugin Blend Weight from 0% to 100% shows how adding radar, terrain, and road numbers separates land-cover classes that looked tangled under monsoon clouds.',
       siteIcc: 'Site ICC (Intraclass Correlation, 0 to 1) measures how much a channel varies BETWEEN distant regions vs INSIDE one local tile. High ICC (>= 0.50) warns of regional climate shortcuts; ChannelICCProjector removes each tile’s unlabeled average while keeping local physics untouched.',
-      threeSat: 'Sunlight cameras (0.5–2.2 µm) cannot pass through clouds. Short 5.55 cm C-band radar pierces clouds but scatters off upper leaves. Long 24.2 cm L-band radar (NISAR/ALOS) travels through clouds and canopy down to trunks and the top 5 cm of wet soil.',
+      threeSat: 'Sunlight cameras (0.5–2.2 µm) cannot pass through clouds. Short 5.55 cm C-band radar penetrates clouds and reflects primarily off upper foliage. Long 24.2 cm L-band radar (NISAR/ALOS) passes through clouds and responds to canopy structure and near-surface moisture under suitable conditions.',
       villageGrid: 'One 200 m official soil-moisture pixel covers 4 hectares (~10 acres) as a single average. At 10 m resolution, that same square splits into 400 distinct farm-scale cells.',
       credMode: 'Zero-Account mode needs no login. Shared NASA Test mode routes bounded radar ranges via our proxy and shares summary manifests openly. Bring Your Own Keys keeps your personal tokens strictly in browser RAM and lets you keep results 100% private.',
       marimoLab: 'This interactive notebook runs real Python directly inside your browser using WebAssembly (Pyodide). Every cell runs automatically on load — and you can reveal and edit the Python code anytime with Ctrl+. (or ⌘+.).',
@@ -614,7 +614,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
         tab: 'workbench',
         selector: '#card-wb-stream',
         title: '2. Region Explorer & Local Browser Workbench',
-        body: 'Pick any Indian landscape or enter your own coordinates. Everything processes locally on your own CPU — export 10 m Float32 GeoTIFFs for QGIS or tiny 3.7–13.1 KB readout bundles.',
+        body: 'Pick any Indian landscape or enter your own coordinates. Everything processes locally on your own CPU — export WGS84 preview Float32 GeoTIFFs for QGIS, Python-validated .geoplugin.json manifests, or 3.7–13.1 KB .safetensors readout bundles.',
       },
       {
         id: 'tutorial',
@@ -672,9 +672,9 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       'एक सामान्य लैपटॉप या वेब ब्राउज़र पर ही मुफ़्त रडार, ज़मीन की ढलान, सतह की ठंडक और OpenStreetMap सड़क डेटा को स्थिर 10 m TESSERA v2.0 सैटेलाइट मानचित्रों के साथ जोड़ें। नीचे 3D विज्ञान देखें, अपने ज़िले या गाँव का डेटा सीधे ब्राउज़र में जाँचें, 6-चरणीय ट्यूटोरियल सीखें, या NASA और ISRO को खुले पत्र पर हस्ताक्षर करें।',
     homeQuickStartHeading: 'कहाँ से शुरू करें',
     qs1Title: '3D सैटेलाइट विज्ञान देखें',
-    qs1Desc: 'इसी होम पेज पर समझें कि 24.2 cm NISAR रडार मानसून के बादलों और फ़सल की पत्तियों के पार कैसे देखता है।',
+    qs1Desc: 'इसी होम पेज पर समझें कि 24.2 cm NISAR L-बैंड रडार बादलों के पार जाकर वनस्पति संरचना और सतही नमी के प्रति कैसे संवेदनशील है।',
     qs2Title: 'अपने गाँव या ज़िले का परीक्षण करें',
-    qs2Desc: 'अपने CPU पर मुफ़्त ढलान, सड़क और बारिश डेटा डाउनलोड करें और QGIS के लिए 10 m GeoTIFF सहेजें।',
+    qs2Desc: 'अपने CPU पर मुफ़्त ढलान, सड़क और बारिश डेटा डाउनलोड करें और QGIS के लिए प्रीव्यू GeoTIFF, .geoplugin.json व .safetensors रीडआउट सहेजें।',
     qs3Title: '6-चरणीय इंटरैक्टिव ट्यूटोरियल',
     qs3Desc: 'एनिमेशन, छोटे अभ्यास प्रश्नों और अपने-आप चलने वाले Python लैब के साथ पूरा 120-क्षेत्र अध्ययन समझें।',
     qs4Title: 'NASA और ISRO को खुला पत्र',
@@ -691,11 +691,11 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     glossaryItems: [
       {
         term: 'TESSERA v2.0 (स्थिर 10 m आधार मानचित्र)',
-        body: 'एक खुला वैश्विक उपग्रह मानचित्र जो पूरे वर्ष के Sentinel-1 और Sentinel-2 डेटा को ज़मीन के हर 10 m × 10 m वर्ग के लिए 128 अंकों में सहेजता है। हम इसके 2 अरब पैरामीटर मॉडल को 100% स्थिर रखते हैं।',
+        body: 'एक खुला वैश्विक उपग्रह मानचित्र जो पूरे वर्ष के Sentinel-1 और Sentinel-2 डेटा को ज़मीन के हर 10 m × 10 m वर्ग के लिए 128 अंकों में सहेजता है। हम इसके 2B-S (71.1 लाख पैरामीटर) और 2B-L (4.38 करोड़ पैरामीटर) स्टूडेंट मॉडल को 100% स्थिर रखते हैं।',
       },
       {
         term: 'NASA-ISRO NISAR और 24.2 cm L-बैंड रडार',
-        body: '24.2 cm लंबी रेडियो तरंगों (लगभग स्कूल स्केल जितनी) वाला निःशुल्क उपग्रह, जो मानसून के बादलों और फ़सल की ऊपरी पत्तियों के पार जाकर पेड़ों के तने, खड़ा पानी और ऊपरी 5 cm गीली मिट्टी महसूस करता है।',
+        body: 'जुलाई 2025 में प्रक्षेपित (यहाँ 2026 के अवलोकन परीक्षित) निःशुल्क उपग्रह, जिसकी 24.2 cm तरंगें बादलों के पार जाती हैं और उपयुक्त स्थितियों में वनस्पति संरचना, खड़े पानी व सतही मिट्टी-नमी के प्रति संवेदनशील हैं।',
       },
       {
         term: 'GeoPlugin (टाइल-बाउंड्री भौतिक परत)',
@@ -718,8 +718,8 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
         body: 'Macro-F1 (0–1, अधिक बेहतर) सभी भूमि वर्गों की संतुलित सटीकता दिखाता है। RMSE (कम बेहतर) m³/m³ में मिट्टी-नमी त्रुटि है। Spearman rho (अधिक बेहतर) हर वन क्षेत्र में ऊँचे व छोटे पेड़ों की सही रैंकिंग जाँचता है।',
       },
       {
-        term: 'छोटी .safetensors मॉडल फ़ाइल (3.7–13.1 KB)',
-        body: 'ब्राउज़र या लैपटॉप पर तैयार अंतिम मॉडल: एक फ़ोन आइकन से भी छोटा, जिसमें सभी परत नाम व स्केलिंग शामिल हैं, और जो ऑफ़लाइन फ़ोन पर 1 मिलीसेकंड से कम में चलता है।',
+        term: 'छोटी .safetensors रीडआउट वज़न फ़ाइल (3.7–13.1 KB)',
+        body: 'ब्राउज़र या लैपटॉप पर कम्पाइल किए गए डाउनस्ट्रीम रैखिक रीडआउट के वज़न (सभी 8 रीडआउट में 3.7–13.1 KB; P6.3 के लिए 13.1 KB), जिनमें परत क्रम व टाइल-केंद्रण नियम शामिल हैं और जो ऑफ़लाइन फ़ोन पर 1 मिलीसेकंड से कम में चलते हैं।',
       },
     ],
     story60Heading: '60 सेकंड में पूरा शोध — समस्या, तरीका और 120 क्षेत्रों के सत्यापित परिणाम',
@@ -727,17 +727,17 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       {
         badge: '1 · समस्या',
         title: 'मानसून बादल कैमरों को रोकते हैं — और AI दोबारा ट्रेन करने को सुपरकंप्यूटर चाहिए',
-        body: 'जून से अक्टूबर तक घने बादल साधारण उपग्रह कैमरों को सफ़ेद कर देते हैं। वहीं जब भी NASA-ISRO NISAR जैसा नया रडार उपग्रह आता है, 2 अरब पैरामीटर वाले बड़े मॉडल (TESSERA) को फिर से ट्रेन करने के लिए बड़े GPU क्लस्टर लगते हैं जो ज़िला कार्यालयों या क्षेत्रीय विश्वविद्यालयों के पास नहीं होते।',
+        body: 'जून से अक्टूबर तक घने बादल साधारण उपग्रह कैमरों को सफ़ेद कर देते हैं। वहीं जब भी NASA-ISRO NISAR जैसा नया रडार उपग्रह डेटा देता है, बड़े वैश्विक अर्थ फ़ाउंडेशन मॉडल (TESSERA) को फिर से ट्रेन करने के लिए बड़े GPU क्लस्टर लगते हैं जो ज़िला कार्यालयों या क्षेत्रीय विश्वविद्यालयों के पास नहीं होते।',
       },
       {
         badge: '2 · हमारा तरीका (GeoPlugin)',
         title: 'स्थिर 10 m मानचित्र के साथ मुफ़्त भौतिक परतें जोड़ें',
-        body: 'TESSERA को 100% स्थिर रखें। उसी सटीक 10 m ग्रिड पर मुफ़्त 24.2 cm रडार, 30 m ढलान व जल-जमाव, 210 m स्थानीय ठंडक और OpenStreetMap सड़क परतें जोड़ें, क्षेत्रीय जलवायु शॉर्टकट (Site ICC) हटाएँ, और सामान्य लैपटॉप CPU पर 4–13 KB का रैखिक मॉडल बनाएँ।',
+        body: 'TESSERA को 100% स्थिर रखें। उसी सटीक 10 m पूर्णांक UTM ग्रिड पर मुफ़्त 24.2 cm रडार, 30 m ढलान व जल-जमाव, 210 m स्थानीय ठंडक और OpenStreetMap सड़क परतें जोड़ें, क्षेत्रीय जलवायु शॉर्टकट (Site ICC) जाँचें, और सामान्य लैपटॉप CPU पर 3.7–13.1 KB का रैखिक रीडआउट बनाएँ।',
       },
       {
         badge: '3 · 120 क्षेत्रों के प्रमाण',
         title: '36 लॉक परीक्षणों में पुष्ट परिणाम — और ईमानदार सीमाएँ',
-        body: 'मानसून अवरोध: 6.2 MB मुफ़्त डेटा से 48 में से 45 भारतीय क्षेत्रों में सुधार। 5 cm मिट्टी नमी: 12 सरल रडार सूत्र 11/12 USCRN स्टेशनों पर 7.52 लाख-पैरामीटर न्यूरल मॉडल से जीते और 200 m NASA मैप की तुलना में 400× सूक्ष्म 10 m विवरण दिया। जंगल ऊँचाई: 15/15 क्षेत्रों में जीत। सभी सीमाएँ भी पारदर्शी रूप से प्रकाशित हैं।',
+        body: 'मानसून अवरोध: 6.20 MiB मिश्रित माध्यिका डेटा (n = 103) से 48 में से 45 भारतीय क्षेत्रों में सुधार। 5 cm मिट्टी नमी: 12 सरल रडार सूत्र 11/12 USCRN स्टेशनों पर 7.52 लाख-पैरामीटर न्यूरल मॉडल से जीते, और 10 m ग्रिड हर 200 m वर्ग को 400 खानों में बाँटता है (n = 70 पर पूल्ड त्रुटि 0.0870 बनाम 0.11745)। जंगल ऊँचाई: 15/15 क्षेत्रों में जीत। सभी सीमाएँ पारदर्शी रूप से प्रकाशित हैं।',
       },
     ],
     t1PrivacyBadge: '100% ब्राउज़र CPU और WASM',
@@ -766,8 +766,8 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     roleMessages: {
       all: 'नीचे 3D मल्टी-सेंसर परतें और सैटेलाइट विज्ञान देखें, टैब 2 में अपने क्षेत्र का डेटा लोकल प्रोसेस करें, टैब 3 में 6-चरणीय इंटरैक्टिव ट्यूटोरियल सीखें, या टैब 4 में NASA और ISRO के खुले पत्र पर हस्ताक्षर करें।',
       farmer: 'किसान समूह (FPO), पंचायत और ज़िला कृषि/जल टीमों के लिए: मानसून के चार महीनों में घने बादल साधारण सैटेलाइट कैमरों को रोक देते हैं। हमारे 120-क्षेत्र परीक्षण में मुफ़्त ऑल-वेदर रडार, ढलान और सड़कों (औसत 6.20 MiB प्रति 11 km खंड) को 10 m TESSERA के साथ जोड़ने पर 48 में से 45 भारतीय क्षेत्रों में मानसून मैपिंग बेहतर हुई और यह ऑफ़लाइन फ़ोन पर 1 मिलीसेकंड से कम में चलता है।',
-      gis: 'GIS और जल संसाधन इंजीनियरों के लिए: टैब 2 में Copernicus DEM, OpenStreetMap सड़कें, NASA POWER और साझा NASA रडार डेटा लोकल स्ट्रीम करें, 16-फ़ील्ड .geoplugin.json व 10 m UTM ग्रिड जाँचें, और QGIS के लिए Float32 GeoTIFF तथा 3.7–13.1 KB .safetensors वज़न फ़ाइलें डाउनलोड करें।',
-      research: 'भू-पर्यवेक्षण और ML शोधकर्ताओं के लिए: सभी 36 लॉक किए गए प्राथमिक परीक्षण (10 पुष्ट मल्टी-सेंसर Holm जीत + H2.3 जीत, 0 नुकसान, 0.0-diff CPU रिप्ले) देखें, टैब 3 में ChannelICCProjector की तुलना लाइव करें, और सभी ईमानदार सीमाओं व सरल बेसलाइन की समीक्षा करें।',
+      gis: 'GIS और जल संसाधन इंजीनियरों के लिए: टैब 2 में Copernicus DEM, OpenStreetMap सड़कें, NASA POWER और स्थानीय NASA रडार परीक्षण बेसलाइन चलाएँ, 16-फ़ील्ड .geoplugin.json व 10 m UTM ग्रिड जाँचें, और QGIS के लिए WGS84 प्रीव्यू Float32 GeoTIFF तथा 3.7–13.1 KB .safetensors रीडआउट वज़न डाउनलोड करें।',
+      research: 'भू-पर्यवेक्षण और ML शोधकर्ताओं के लिए: सभी 36 लॉक प्राथमिक परीक्षण देखें — 10 पुष्ट मल्टी-सेंसर Holm जीत (0 मल्टी-सेंसर नुकसान), सीखे हुए साइडकार की 1 पुष्ट H2 हार और 25 अपुष्ट (0.0-diff CPU रिप्ले), टैब 3 में ChannelICCProjector की तुलना लाइव करें, और सभी ईमानदार सीमाओं की समीक्षा करें।',
     },
     t1StackTitle: '3D टाइल-बाउंड्री प्लगइन स्टैक (घुमाने के लिए ड्रैग करें)',
     t1StackLead: 'देखें कि कैसे रडार, ढलान, तापमान और सड़क की परतें स्थिर 10 m TESSERA v2.0 ग्रिड के ठीक बगल में जुड़ती हैं — बिना AI मॉडल के किसी भी वज़न को बदले।',
@@ -788,8 +788,8 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     t1CloudLabel: 'मानसून बादल आवरण',
     t1CanopyLabel: 'फ़सल / जंगल की सघनता',
     t1MoistureLabel: 'ऊपरी 5 cm मिट्टी की नमी',
-    t1VillageTitle: '400× अधिक स्पष्ट खेत विवरण और कम नमी त्रुटि',
-    t1VillageLead: 'आधिकारिक 200 m NASA L3_SME2 मानचित्र 4 हेक्टेयर (~10 एकड़) को केवल 1 औसत संख्या में मिला देता है। हमारे USCRN परीक्षण में 10 m GeoPlugin ने उसी वर्ग को 400 खेत-स्तरीय खानों में अलग किया और समान गुणवत्ता फ़्रेमों (n = 70) पर त्रुटि 0.117 से घटाकर 0.087 m³/m³ की।',
+    t1VillageTitle: '400× सूक्ष्म 10 m पिक्सेल ग्रिड और कम पूल्ड नमी त्रुटि',
+    t1VillageLead: 'आधिकारिक 200 m NASA L3_SME2 मानचित्र 4 हेक्टेयर (~10 एकड़) को 1 औसत मान में मिलाता है, जबकि 10 m ग्रिड में उसी वर्ग के भीतर 400 अलग खाने होते हैं। हमारे पूर्वव्यापी USCRN 5 cm परीक्षण में समान गुणवत्ता फ़्रेमों (n = 70) पर पूल्ड त्रुटि 0.11745 से 0.0870 m³/m³ रही (स्टेशन-स्तरीय 5/7, अन्वेषी p = 0.51562)।',
     t1Btn200m: 'आधिकारिक 200 m पिक्सेल (1 मान)',
     t1Btn10m: '10 m TESSERA + GeoPlugin (400 मान)',
     t1RainShiftLabel: 'मानसून वर्षा बदलाव',
@@ -824,7 +824,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     t2MapSimTitle: 'इंटरैक्टिव मानचित्र — किसी भी स्थान पर क्लिक करें और उसका विवरण व समान क्षेत्र देखें',
     t2AuditTitle: 'सीमा ऑडिट, स्ट्रीम लॉग और नमूना पंक्तियाँ',
     t2ResultsTitle: 'परिणाम',
-    t2BtnDlTif: 'Float32 GeoTIFF डाउनलोड करें (.tif, QGIS हेतु)',
+    t2BtnDlTif: 'प्रीव्यू Float32 GeoTIFF डाउनलोड करें (.tif, WGS84)',
     t2BtnDlManifest: '.geoplugin.json मैनिफ़ेस्ट डाउनलोड करें',
     t2BtnDlSafetensors: 'कम्पाइल किए गए वज़न डाउनलोड करें (.safetensors)',
     t2BtnDlCsv: 'फ़ीचर और पूर्वानुमान डाउनलोड करें (.csv)',
@@ -870,12 +870,12 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       <p><strong>विषय:</strong> मौसमी 10-मीटर सारांश COG और खुले टाइल-बाउंड्री मैनिफ़ेस्ट के माध्यम से 2026 NISAR L-बैंड रडार डेटा को तुरंत उपयोगी बनाना</p>
       <p>आदरणीय NASA और ISRO टीम,</p>
       <p>वैश्विक 2026 NISAR L-बैंड रडार डेटा को निःशुल्क और खुला उपलब्ध कराना जन-विज्ञान की बहुत बड़ी सेवा है। परंतु 108 भारतीय क्षेत्रों और 12 NOAA USCRN मिट्टी-नमी स्टेशनों (कुल 120 क्षेत्र, 36 लॉक प्राथमिक परीक्षण, 0.0-diff CPU रिप्ले) के हमारे अध्ययन में एक स्पष्ट व्यावहारिक अंतर सामने आया: डेटा तकनीकी रूप से मुफ़्त है, लेकिन बिना डेटा-सेंटर GPU वाले राज्य जल कार्यालयों, किसान उत्पादक संगठनों (FPO), वन विभागों और क्षेत्रीय विश्वविद्यालयों के लिए उसका सीधा उपयोग अभी कठिन है।</p>
-      <p>आज केवल एक 11 km खंड के लिए एक मौसम का L-बैंड बैकस्कैटर और 12–36 दिन की कोहेरेंस निकालने हेतु 30 से 50 GB कच्चे HDF5 स्वाथ या जटिल बाइट-रेंज पार्सर की ज़रूरत पड़ती है (हमारे संग्रह में प्रति भारतीय टाइल औसत 828.9 MiB और 425 CPU सेकंड)। वहीं हमारे अध्ययन ने दिखाया कि बारह सरल गणितीय सारांश (<code>NISAR_Stats_12D</code>) 12 में से 11 वास्तविक मिट्टी-नमी स्टेशनों पर 7,52,545-पैरामीटर वाले न्यूरल एनकोडर से बेहतर रहे (औसत स्टेशन RMSE 0.1061 बनाम 0.1319 m&sup3;/m&sup3;, Holm p = 0.00391), और स्थिर 10 m <code>TESSERA v2.0</code>, ढलान तथा पूर्व-मौसम डेटा के साथ त्रुटि 0.1249 से घटकर 0.0893 m&sup3;/m&sup3; हो गई (मॉडल <code>GWETTOP</code> के बिना 0.0941; समान गुणवत्ता फ़्रेम n = 70 पर आधिकारिक 200 m <code>L3_SME2</code> के 0.1175 की तुलना में 0.0870 पूल्ड RMSE)। हमारा ओपन-सोर्स Python SDK (<a href="${sdkUrl}" target="_blank" rel="noopener">nisar-tessera-sdk</a>, AGPL-3.0-or-later) एक लाइव 2026 पास को 46.56 MiB में स्ट्रीम करके 19.03 MiB का तैयार 12-बैंड Float32 COG और <code>.geoplugin.json</code> मैनिफ़ेस्ट बनाता है। सभी 48 प्रोसेस्ड बेंचमार्क क्षेत्र <a href="${zenodoUrl}" target="_blank" rel="noopener">Zenodo (${zenodoDoi})</a> पर उपलब्ध हैं, और सहयोगी ATBD तथा Level-3 मौसमी COG शोध पत्र <a href="${atbdUrl}" target="_blank" rel="noopener">EarthArXiv (${atbdDoi})</a> पर प्रकाशित है।</p>
+      <p>आज केवल एक 11 km खंड के लिए एक मौसम का L-बैंड बैकस्कैटर और 12–36 दिन की कोहेरेंस निकालने हेतु 30 से 50 GB कच्चे HDF5 स्वाथ या जटिल बाइट-रेंज पार्सर की ज़रूरत पड़ती है (हमारे 16 मापे गए भारतीय टाइलों में माध्यिका कुल नेटवर्क उपयोग 828.93 MiB और 425.22 CPU सेकंड)। वहीं हमारे अध्ययन ने दिखाया कि बारह सरल गणितीय सारांश (<code>NISAR_Stats_12D</code>) 12 में से 11 वास्तविक 5 cm USCRN मिट्टी-नमी स्टेशनों पर 7,52,545-पैरामीटर वाले न्यूरल एनकोडर से बेहतर रहे (औसत स्टेशन RMSE 0.1061 बनाम 0.1319 m&sup3;/m&sup3;, Holm p = 0.00391), और स्थिर 10 m <code>TESSERA v2.0</code>, ढलान तथा पूर्व-मौसम डेटा के साथ त्रुटि 0.1249 से घटकर 0.0893 m&sup3;/m&sup3; हो गई (Holm p = 0.00293; मॉडल <code>GWETTOP</code> के बिना 0.0941, अन्वेषी p_raw = 0.00098; समान गुणवत्ता फ़्रेम n = 70 पर आधिकारिक 200 m <code>L3_SME2</code> के 0.11745 की तुलना में 0.0870 पूल्ड RMSE, 5/7 स्टेशन, अन्वेषी p = 0.51562)। हमारा ओपन-सोर्स Python SDK (<a href="${sdkUrl}" target="_blank" rel="noopener">nisar-tessera-sdk</a>, AGPL-3.0-or-later) सहयोगी ATBD में दर्ज एक लाइव 2026 F16 पास को 46.56 MiB में स्ट्रीम करके 19.03 MiB का तैयार 12-बैंड Float32 COG और <code>.geoplugin.json</code> मैनिफ़ेस्ट बनाता है। सभी 48 प्रोसेस्ड बेंचमार्क क्षेत्र <a href="${zenodoUrl}" target="_blank" rel="noopener">Zenodo (${zenodoDoi})</a> पर उपलब्ध हैं, और सहयोगी ATBD तथा Level-3 मौसमी COG शोध पत्र <a href="${atbdUrl}" target="_blank" rel="noopener">EarthArXiv (${atbdDoi})</a> पर प्रकाशित है।</p>
       <h3>तीन ठोस और कम लागत वाले सार्वजनिक डेटा प्रकाशन जिनका हम विनम्र अनुरोध करते हैं</h3>
       <p><strong>1. मानक Level-3 मौसमी और वार्षिक 10 m <code>NISAR_Stats_12D</code> Cloud-Optimized GeoTIFF (COG):</strong> त्रैमासिक, मानसून (1 जून – 15 अक्टूबर) और वार्षिक 12-बैंड 10 m COG पूर्णांक 10 m UTM ग्रिड पर (~15–20 MB प्रति 0.1&deg; टाइल) प्रकाशित किए जाएँ, जिन्हें कोई भी ज़िला इंजीनियर या छात्र QGIS, ब्राउज़र या ऑफ़लाइन फ़ोन में सेकंडों में खोल सके।</p>
       <p><strong>2. पाँच मुख्य <code>L2_GCOV</code> और <code>L2_GUNW</code> परतों के प्रति-पास COG या Zarr मिरर:</strong> <code>HHHH</code>, <code>HVHV</code>, <code>rtcGammaToSigmaFactor</code>, वैधता मास्क और <code>GUNW coherenceMagnitude</code> को मानक COG/Zarr में उपलब्ध कराया जाए ताकि बाढ़, चक्रवात और फ़सल टीमें विशेष HDF5 पार्सर के बिना अपनी तिथियों का विश्लेषण कर सकें।</p>
       <p><strong>3. सभी उपग्रह व फ़ाउंडेशन मॉडल संग्रहों में खुला <code>.geoplugin.json</code> टाइल-बाउंड्री मैनिफ़ेस्ट:</strong> 16-फ़ील्ड <code>.geoplugin.json</code> को बढ़ावा दिया जाए जो 10 m UTM संरेखण, वास्तविक भौतिक इकाइयाँ, स्पष्ट वैधता मास्क और बिना-लेबल साइट <code>ICC</code> जानकारी दर्ज करे।</p>
-      <p>सादर — किसान, ज़िला इंजीनियर, जल वैज्ञानिक, शिक्षक, छात्र, शोधकर्ता एवं नागरिक,<br/><em>पहल: अमित कुमार (k.a.m.i.t@protonmail.com) · प्रमाण और ओपन एक्सप्लोरर: ${canonicalUrl}</em></p>
+      <p>किसानों, ज़िला इंजीनियरों, जल वैज्ञानिकों, शिक्षकों, छात्रों, शोधकर्ताओं एवं नागरिकों के समर्थन और हस्ताक्षर हेतु खुला,<br/><em>पहल: अमित कुमार (k.a.m.i.t@protonmail.com) · प्रमाण और ओपन एक्सप्लोरर: ${canonicalUrl}</em></p>
     `,
     t4CopyLetterBtn: 'पत्र लिंक कॉपी करें',
     t4ShareX: 'X पर साझा करें',
@@ -900,7 +900,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
     t4SubmitSignBtn: 'NASA और ISRO के खुले पत्र पर हस्ताक्षर करें',
     t4WallTitle: 'सार्वजनिक हस्ताक्षर सूची',
     t5ScoreTitle: 'सत्यापित 120-क्षेत्र, 36-प्राथमिक-परीक्षण स्कोरकार्ड (0.0-Diff CPU रिप्ले)',
-    t5ScoreLead: '108 भारतीय क्षेत्र (36 मुख्य + 72 अखिल-भारतीय विस्तार) + 12 USCRN स्टेशन, 8 वास्तविक सार्वजनिक डेटा स्रोतों पर। 10/26 मल्टी-सेंसर Holm जीत + 1/4 H2 जीत, 0 नुकसान।',
+    t5ScoreLead: '21 राज्यों में 108 भारतीय क्षेत्र (36 मुख्य + 72 अखिल-भारतीय विस्तार) + 12 USCRN स्टेशन, 8 सार्वजनिक डेटा स्रोतों पर। सभी 36 परीक्षणों में: 10 पुष्ट मल्टी-सेंसर Holm जीत (0 मल्टी-सेंसर नुकसान), सीखे हुए साइडकार की 1 पुष्ट H2 हार और 25 अपुष्ट।',
     t5BtnOverview: 'मुख्य निष्कर्ष सारांश',
     t5BtnAll36: 'सभी 36 लॉक परीक्षण (तकनीकी)',
     t5BtnIcc: 'मापा गया साइट ICC तालिका (108 क्षेत्र)',
@@ -924,7 +924,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
         <thead><tr><th>वास्तविक परीक्षण (120 क्षेत्र, 8 डेटा स्रोत)</th><th>सत्यापित परिणाम (साइट-औसत परीक्षण; पूल्ड मान अलग दर्शाए गए)</th><th>स्पष्ट निष्कर्ष</th></tr></thead>
         <tbody>
           <tr><td><strong>मानसून बादल अवरोध (0-S2)</strong><br/>48 भारतीय परीक्षण क्षेत्र (32 विस्तार)</td><td><code>ZeroAccount_AllWeather_22D</code> (6.20 MiB औसत, n=103) ने साइट-औसत Macro-F1 को <code>0.1840 &rarr; 0.2687</code> बढ़ाया (45/48 क्षेत्र; पूल्ड <code>0.2754 &rarr; 0.3730</code>; केवल ढलान+सड़क से +0.0527)। मुख्य <code>2026 NISAR</code> ने 15/16 क्षेत्रों में सुधार किया (<code>0.1553 &rarr; 0.2313</code>)।</td><td><span class="pill pill-ok">पुष्ट जीत (P2.1 व P5.2)</span></td></tr>
-          <tr><td><strong>ऊपरी 5 cm मिट्टी की नमी</strong><br/>12 USCRN स्टेशन, 164 पास</td><td>12 बिना-ट्रेनिंग NISAR अंक 11/12 स्टेशनों पर 7.52 लाख-पैरामीटर न्यूरल मॉडल से बेहतर रहे (साइट RMSE <code>0.1061</code> बनाम <code>0.1319 m³/m³</code>, <code>H2.3 p_holm = 0.00391</code>)। मल्टी-सेंसर संयोजन से त्रुटि <code>0.1249 &rarr; 0.0893</code> हुई (<code>GWETTOP</code> बिना <code>0.0941</code>; n=70 पर पूल्ड <code>0.0870</code> बनाम NASA <code>200 m SME2</code> <code>0.1175</code>)।</td><td><span class="pill pill-ok">पुष्ट जीत (H2.3 व P2.4)</span></td></tr>
+          <tr><td><strong>ऊपरी 5 cm मिट्टी की नमी</strong><br/>12 USCRN स्टेशन, 164 पास</td><td>12 बिना-ट्रेनिंग NISAR अंक 11/12 स्टेशनों पर 7.52 लाख-पैरामीटर न्यूरल मॉडल से बेहतर रहे (साइट RMSE <code>0.1061</code> बनाम <code>0.1319 m³/m³</code>, <code>H2.3 p_holm = 0.00391</code>)। मल्टी-सेंसर संयोजन से त्रुटि <code>0.1249 &rarr; 0.0893</code> हुई (<code>P2.4 p_holm = 0.00293</code>; <code>GWETTOP</code> बिना <code>0.0941</code>, अन्वेषी <code>p_raw = 0.00098</code>; n=70 पर पूल्ड <code>0.0870</code> बनाम NASA <code>200 m SME2</code> <code>0.11745</code>, 5/7 स्टेशन, अन्वेषी <code>p = 0.51562</code>)।</td><td><span class="pill pill-ok">पुष्ट जीत (H2.3 व P2.4)</span></td></tr>
           <tr><td><strong>हल्का लैपटॉप मॉडल (2B-S)</strong><br/>48 भारतीय परीक्षण क्षेत्र</td><td><code>ICC(ZeroAccount_Fine_32D)</code> ने <code>2B-S</code> साइट-औसत F1 <code>0.3537 &rarr; 0.3798</code> बढ़ाया (44/48 क्षेत्र; पूल्ड <code>0.5216 &rarr; 0.6057</code>), केवल 3.7–13.1 KB फ़ाइलों में। बिना-प्रोजेक्ट प्लगइन से ही <code>0.3764</code> (87% लाभ) मिलता है; अतिरिक्त ICC योगदान (+0.0034, p_raw = 0.11394) अनिश्चित है।</td><td><span class="pill pill-ok">पुष्ट जीत (P6.3 p_holm = 0.00006)</span></td></tr>
           <tr><td><strong>वन वितान ऊँचाई (GEDI RH100)</strong><br/>15 भारतीय वन क्षेत्र (5,224 सेल)</td><td><code>GeoPlugin_Fine_38D</code> ने सभी 15/15 क्षेत्रों में भीतर-साइट Spearman <code>rho</code> को <code>0.2153 &rarr; 0.3270</code> बढ़ाया (पूल्ड R² <code>0.1268 &rarr; 0.3283</code>, RMSE <code>8.58 &rarr; 7.53 m</code>)।</td><td><span class="pill pill-ok">पुष्ट जीत (P2.3 p_holm = 0.00031)</span></td></tr>
           <tr><td><strong>अखिल-भारतीय सतही जल (JRC 1984–2024)</strong><br/>48 भारतीय क्षेत्र</td><td>टाइल-केंद्रित ICC से 31–34/48 क्षेत्रों में सुधार हुआ (<code>p_raw = 0.0104–0.0136</code>), लेकिन 6-परीक्षण Holm सीमा (<code>p_holm = 0.0522–0.0544</code>) पार नहीं हुई।</td><td><span class="pill pill-warn">अपुष्ट (सीमा के निकट)</span></td></tr>
@@ -933,7 +933,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       </table>
     `,
     t5Advisories: {
-      soil: { cls: 'go', badge: 'पुष्ट परिणाम (H2.3 व P2.4)', body: '12 USCRN स्टेशनों (164 पास) पर 12 बिना-ट्रेनिंग NISAR अंक 11/12 स्टेशनों पर 7.52 लाख-पैरामीटर न्यूरल मॉडल से बेहतर रहे (0.1061 बनाम 0.1319 m³/m³, Holm p = 0.00391)। ढलान व पूर्व-मौसम जोड़ने पर औसत स्टेशन RMSE 0.1249 से घटकर 0.0893 m³/m³ हुआ (GWETTOP के बिना 0.0941; n = 70 पर पूल्ड 0.0870 बनाम NASA 200 m SME2 0.1175)।' },
+      soil: { cls: 'go', badge: 'पुष्ट परिणाम (H2.3 व P2.4)', body: '12 USCRN 5 cm स्टेशनों (164 पास) पर 12 बिना-ट्रेनिंग NISAR अंक 11/12 स्टेशनों पर 7.52 लाख-पैरामीटर न्यूरल मॉडल से बेहतर रहे (0.1061 बनाम 0.1319 m³/m³, Holm p = 0.00391)। ढलान व पूर्व-मौसम जोड़ने पर औसत स्टेशन RMSE 0.1249 से घटकर 0.0893 m³/m³ हुआ (P2.4 Holm p = 0.00293; GWETTOP के बिना 0.0941, अन्वेषी p_raw = 0.00098; n = 70 पर पूल्ड 0.0870 बनाम NASA 200 m SME2 0.11745, 5/7 स्टेशन, अन्वेषी p = 0.51562)।' },
       monsoon: { cls: 'go', badge: '48 भारतीय क्षेत्रों में पुष्ट जीत (P2.1 व P5.2)', body: 'पूर्ण मानसून बादल अवरोध (0-S2) में ZeroAccount_AllWeather_22D (औसत 6.20 MiB, कोई खाता नहीं) ने 48 में से 45 क्षेत्रों में Macro-F1 को 0.1840 से 0.2687 बढ़ाया (पूल्ड 0.2754 → 0.3730, Holm p = 0.00006; केवल ढलान+सड़क से +0.0527)। मुख्य 2026 NISAR (बिना ALOS) ने 15/16 क्षेत्रों में सुधार किया।' },
       wc2bs: { cls: 'go', badge: 'हल्के 2B-S लैपटॉप मॉडल पर पुष्ट जीत (P4.1 व P6.3)', body: '28 MB के 2B-S मॉडल के साथ ZeroAccount_Fine_32D जोड़ने पर 44/48 भारतीय क्षेत्रों में F1 0.3537 से 0.3798 बढ़ा (पूल्ड 0.5216 → 0.6057, Holm p = 0.00006), केवल 3.7–13.1 KB .safetensors फ़ाइलों में। बिना-प्रोजेक्ट प्लगइन अकेले 87% लाभ देते हैं।' },
       canopy: { cls: 'go', badge: '15/15 वन क्षेत्रों में पुष्ट जीत (P2.3)', body: '15 भारतीय वन क्षेत्रों (5,224 10 m GEDI RH100 सेल) में GeoPlugin_Fine_38D ने सभी 15/15 क्षेत्रों में भीतर-साइट Spearman rho को 0.2153 से 0.3270 बढ़ाया (Holm p = 0.00031; पूल्ड R² 0.1268 → 0.3283, RMSE 8.58 → 7.53 m)।' },
@@ -963,7 +963,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
       utmStack: 'ज़मीन के हर 10 m × 10 m वर्ग के लिए TESSERA के 128 स्थिर अंक पहले से मौजूद हैं। GeoPlugin नए रडार, ढलान, तापमान और सड़क डेटा को बिना AI मॉडल दोबारा ट्रेन किए ठीक उसी 10 m UTM ग्रिड पर जोड़ता है।',
       embedMorph: 'हर बिंदु भारत के 6 क्षेत्रों का वास्तविक 10 m पिक्सेल है। प्लगइन अनुपात को 0% से 100% तक बढ़ाने पर देखें कि मानसून बादलों में उलझी हुई श्रेणियाँ कैसे अलग हो जाती हैं।',
       siteIcc: 'साइट ICC (0 से 1) बताता है कि किसी अंक का अंतर अलग-अलग राज्यों के बीच है या एक ही क्षेत्र के भीतर। उच्च ICC (≥ 0.50) क्षेत्रीय शॉर्टकट का संकेत है; ChannelICCProjector स्थानीय भौतिकी बचाकर क्षेत्रीय औसत हटाता है।',
-      threeSat: 'सूर्य-प्रकाश कैमरे (0.5–2.2 µm) बादलों के पार नहीं देख सकते। 5.55 cm C-बैंड रडार बादलों के पार जाता है पर ऊपरी पत्तियों से लौट आता है। 24.2 cm L-बैंड रडार (NISAR/ALOS) बादलों और पत्तियों के पार जाकर तनों व ऊपरी 5 cm गीली मिट्टी तक पहुँचता है।',
+      threeSat: 'सूर्य-प्रकाश कैमरे (0.5–2.2 µm) बादलों के पार नहीं देख सकते। 5.55 cm C-बैंड रडार बादलों के पार जाता है और मुख्यतः ऊपरी पत्तियों से परावर्तित होता है। 24.2 cm L-बैंड रडार (NISAR/ALOS) बादलों के पार जाकर उपयुक्त स्थितियों में वनस्पति संरचना और सतही नमी के प्रति संवेदनशील रहता है।',
       villageGrid: 'एक आधिकारिक 200 m पिक्सेल 4 हेक्टेयर (~10 एकड़) को एक ही औसत मान में समेट देता है। 10 m पर वही वर्ग 400 अलग खेत-स्तरीय खानों में दिखता है।',
       credMode: 'बिना-खाते मोड में कोई लॉगिन नहीं चाहिए। साझा NASA मोड में सारांश खुला साझा होता है। अपनी कुंजी मोड में आपका टोकन केवल ब्राउज़र RAM में रहता है और आप परिणाम 100% निजी रख सकते हैं।',
       marimoLab: 'यह इंटरैक्टिव नोटबुक WebAssembly (Pyodide) से सीधे आपके ब्राउज़र में असली Python चलाती है। हर सेल खुलते ही अपने-आप चलता है, और आप Ctrl+. (या ⌘+.) से कोड देख व बदल सकते हैं।',
@@ -997,7 +997,7 @@ export const TRANSLATIONS: Record<LangId, TranslationPack> = {
         tab: 'workbench',
         selector: '#card-wb-stream',
         title: '2. क्षेत्र एक्सप्लोरर और लोकल वर्कबेंच',
-        body: 'कोई भी भारतीय क्षेत्र चुनें या अपने गाँव/ज़िले के निर्देशांक डालें। सब कुछ आपके अपने CPU पर चलता है — QGIS के लिए 10 m GeoTIFF और 3.7–13.1 KB मॉडल डाउनलोड करें।',
+        body: 'कोई भी भारतीय क्षेत्र चुनें या अपने गाँव/ज़िले के निर्देशांक डालें। सब कुछ आपके अपने CPU पर चलता है — QGIS के लिए WGS84 प्रीव्यू Float32 GeoTIFF, .geoplugin.json मैनिफ़ेस्ट और 3.7–13.1 KB .safetensors रीडआउट वज़न डाउनलोड करें।',
       },
       {
         id: 'tutorial',

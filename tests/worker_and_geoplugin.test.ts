@@ -7,9 +7,11 @@ import {
   computeChannelSiteIcc,
   cosineSimilaritySearch,
   parseSafetensorsHeader,
+  predictFromSafetensorsBuffer,
   seededKMeans,
   snapBboxTo10mUtmGrid,
   validateGeoPluginBounds,
+  validateGeoPluginManifestObject,
 } from '../src/workbench/geopluginBoundsAndCompiler';
 import {
   assertNoCredentialsInPayload,
@@ -129,10 +131,17 @@ describe('GeoPlugin 10 m UTM snapping, Five Operating Bounds, & ChannelICCProjec
       nativeSupportRadiusM: 30,
       bbox: [85.80, 20.20, 85.90, 20.30],
       channelNames: ['regional_k', 'local_anom'],
+      units: ['K', 'K'],
       validityChannelIndices: [],
       temporalMode: 'annual_2026',
       timeWindowUtc: ['2026-01-01T00:00:00Z', '2026-12-31T23:59:59Z'],
     });
+    expect(manifest.grid_crs).toBe('EPSG:32645');
+    expect(manifest.shape_hw).toHaveLength(2);
+    expect(manifest.start_utc).toBe('2026-01-01T00:00:00Z');
+    expect(manifest.end_utc).toBe('2026-12-31T23:59:59Z');
+    expect(manifest.units).toEqual(['K', 'K']);
+
     const audit = validateGeoPluginBounds(manifest, features, sites, uniform);
     expect(audit.manifestValid).toBe(true);
     expect(audit.utmSnapped10m).toBe(true);
@@ -140,23 +149,44 @@ describe('GeoPlugin 10 m UTM snapping, Five Operating Bounds, & ChannelICCProjec
     expect(audit.flaggedChannels).toEqual([0]);
     expect(audit.directAdditivePass).toBe(false);
     expect(audit.recommendedMode).toBe('temporal_causal_or_site_centred');
+
+    // Invalid UTM zone numbers outside 01-60 must be rejected
+    const badZone = validateGeoPluginManifestObject({ ...manifest, grid_crs: 'EPSG:32699' });
+    expect(badZone.valid).toBe(false);
+    const zeroZone = validateGeoPluginManifestObject({ ...manifest, grid_crs: 'EPSG:32600' });
+    expect(zeroZone.valid).toBe(false);
+    const badUnits = validateGeoPluginManifestObject({ ...manifest, units: ['K'] });
+    expect(badUnits.valid).toBe(false);
   });
 
-  it('compiles convex dual-block weights and writes a valid < 20 KB .safetensors artifact', () => {
+  it('compiles convex dual-block weights with self-contained metadata and predicts directly from unprojected inputs', () => {
     const zHost: number[][] = [];
-    const sPlug: number[][] = [];
+    const sRaw: number[][] = [];
     const labels: string[] = [];
     const sites: string[] = [];
+    const uniform: number[] = [];
     for (let s = 0; s < 4; s++) {
       for (let i = 0; i < 16; i++) {
         const isWet = i < 8;
         zHost.push([Math.sin(i + s) * 0.2, Math.cos(i) * 0.2, 0.1, -0.1]);
-        sPlug.push([isWet ? 1.8 : -1.8, isWet ? 0.9 : -0.9]);
+        // Channel 0 has high regional site offset (ICC >= 0.50); Channel 1 is purely local
+        sRaw.push([(s + 1) * 20.0 + (isWet ? 1.8 : -1.8), isWet ? 0.9 : -0.9]);
         labels.push(isWet ? 'Wet_Paddy' : 'Dry_Upland');
         sites.push(`Site_${s}`);
+        uniform.push(1);
       }
     }
-    const compiled = compileForwardWeights(zHost, sPlug, labels, sites, [0.0, 0.5, 1.0]);
+    const iccRes = applyChannelIccProjector(sRaw, sites, uniform, 0.50);
+    expect(iccRes.flaggedIndices).toEqual([0]);
+
+    const compiled = compileForwardWeights(zHost, iccRes.projected, labels, sites, [0.0, 0.5, 1.0], {
+      featureChannelNames: ['regional_moisture_offset', 'local_wetness_contrast'],
+      projectedChannelIndices: iccRes.flaggedIndices,
+      minUniformRef: iccRes.minUniformRef,
+      hostDim: 4,
+      hostCheckpoint: 'TESSERA_v2_test_host',
+      pluginStack: 'Test_Moisture_2D',
+    });
     expect(compiled.compiledMacroF1).toBeGreaterThan(compiled.hostOnlyMacroF1);
     expect(compiled.safetensorsBytes).toBeGreaterThan(100);
     expect(compiled.safetensorsBytes).toBeLessThan(20_000);
@@ -166,8 +196,20 @@ describe('GeoPlugin 10 m UTM snapping, Five Operating Bounds, & ChannelICCProjec
     expect(parsed.header).toHaveProperty('w_plugin_raw');
     expect(parsed.header).toHaveProperty('bias_raw');
     expect(parsed.header).toHaveProperty('classes');
+    const meta = parsed.header.__metadata__ as Record<string, string>;
+    expect(JSON.parse(meta.feature_channel_names)).toEqual(['regional_moisture_offset', 'local_wetness_contrast']);
+    expect(JSON.parse(meta.projected_channel_indices)).toEqual([0]);
+    expect(meta.min_uniform_ref).toBe('2');
+    expect(meta.host_dim).toBe('4');
+    expect(meta.host_checkpoint).toBe('TESSERA_v2_test_host');
+
     expect(compiled.predict([0, 0, 0, 0], [2.0, 1.0])).toBe('Wet_Paddy');
     expect(compiled.predict([0, 0, 0, 0], [-2.0, -1.0])).toBe('Dry_Upland');
+
+    // Self-contained inference from UNPROJECTED inputs must match compiled.predict on projected inputs bit-for-bit
+    const directPreds = zHost.map((z, i) => compiled.predict(z, iccRes.projected[i]));
+    const bundlePreds = predictFromSafetensorsBuffer(compiled.safetensorsBuffer, zHost, sRaw, sites, uniform);
+    expect(bundlePreds).toEqual(directPreds);
   });
 
   it('supports instant cosine similarity search, seeded K-means, and local DEM terrain morphometry', () => {
@@ -260,17 +302,55 @@ describe('Cloudflare Worker API (NASA Proxy Guard, Contributions D1, Open Letter
     expect(parseValidByteRange('bytes=500-100')).toBeNull();
   });
 
-  it('stores validated community contributions in D1 and rejects payloads leaking credentials', async () => {
+  it('stores validated community contributions in D1 and rejects empty manifests or payloads leaking credentials', async () => {
     const mock = createMockD1();
     const env: Env = { DB: mock.db };
 
-    const badReq = new Request('https://api.example/api/v1/contributions', {
+    const validManifest = buildGeoPluginManifest({
+      pluginId: 'GeoPlugin_Odisha',
+      spatialClass: 'class_1_fine_surface',
+      nativeSupportRadiusM: 30,
+      bbox: [85.8, 20.2, 85.9, 20.3],
+      channelNames: ['slope_deg_norm', 'lband_coh_median'],
+      units: ['normalized_deg', 'coherence_0_1'],
+      validityChannelIndices: [],
+      temporalMode: 'monsoon_2026_all_weather',
+      timeWindowUtc: ['2026-06-01T00:00:00Z', '2026-10-15T23:59:59Z'],
+      gridWidthPx: 24,
+      gridHeightPx: 24,
+    });
+
+    const badCredReq = new Request('https://api.example/api/v1/contributions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ region_name: 'Test', api_key: 'leaked', manifest: {} }),
+      body: JSON.stringify({ region_name: 'Test', api_key: 'leaked', manifest: validManifest }),
     });
-    const badRes = await handleApiRequest(badReq, env);
-    expect(badRes.status).toBe(400);
+    expect((await handleApiRequest(badCredReq, env)).status).toBe(400);
+
+    // Empty manifest {} must be rejected with HTTP 400
+    const emptyManifestReq = new Request('https://api.example/api/v1/contributions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        region_name: 'Empty Manifest Attempt',
+        credential_mode: 'zero_account_opt_in',
+        manifest: {},
+      }),
+    });
+    const emptyRes = await handleApiRequest(emptyManifestReq, env);
+    expect(emptyRes.status).toBe(400);
+
+    // Invalid UTM zone EPSG:32699 must also be rejected with HTTP 400
+    const badZoneReq = new Request('https://api.example/api/v1/contributions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        region_name: 'Bad UTM Attempt',
+        credential_mode: 'zero_account_opt_in',
+        manifest: { ...validManifest, grid_crs: 'EPSG:32699' },
+      }),
+    });
+    expect((await handleApiRequest(badZoneReq, env)).status).toBe(400);
 
     const goodReq = new Request('https://api.example/api/v1/contributions', {
       method: 'POST',
@@ -280,7 +360,7 @@ describe('Cloudflare Worker API (NASA Proxy Guard, Contributions D1, Open Letter
         bbox: [85.8, 20.2, 85.9, 20.3],
         credential_mode: 'shared_nasa_test',
         plugins_used: ['Terrain_Morph_8D', 'NISAR_Stats_12D'],
-        manifest: { crs: 'EPSG:32645', plugin_id: 'GeoPlugin_Odisha' },
+        manifest: validManifest,
         bounds_audit: { utmSnapped10m: true, maxIcc: 0.42 },
         metrics: { macro_f1: 0.61 },
         contributor_label: 'District GIS Team',
@@ -289,6 +369,7 @@ describe('Cloudflare Worker API (NASA Proxy Guard, Contributions D1, Open Letter
     const goodRes = await handleApiRequest(goodReq, env);
     expect(goodRes.status).toBe(201);
     expect(mock.contributions).toHaveLength(1);
+    expect(mock.contributions[0].utm_crs).toBe('EPSG:32645');
 
     const listRes = await handleApiRequest(new Request('https://api.example/api/v1/contributions'), env);
     const listJson = (await listRes.json()) as { total: number };

@@ -14,6 +14,8 @@
  *  - POST /api/v1/letter/sign        -> Stores Open Letter signature (public wall or count-only) in D1
  */
 
+import { validateGeoPluginManifestObject } from '../src/workbench/manifestSchema';
+
 export interface D1PreparedStatementLike {
   bind(...values: unknown[]): D1PreparedStatementLike;
   all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
@@ -308,10 +310,21 @@ export async function handleApiRequest(
 
     const regionName = String(payload.region_name ?? '').trim().slice(0, 120);
     const credMode = String(payload.credential_mode ?? '');
-    const manifest = payload.manifest as Record<string, unknown> | undefined;
-    if (!regionName || !manifest || typeof manifest !== 'object') {
-      return jsonResponse({ error: 'Missing required region_name or manifest (.geoplugin.json).' }, 400, cors);
+    const manifestValidation = validateGeoPluginManifestObject(payload.manifest);
+    if (!regionName) {
+      return jsonResponse({ error: 'Missing required region_name.' }, 400, cors);
     }
+    if (!manifestValidation.valid || !manifestValidation.manifest) {
+      return jsonResponse(
+        {
+          error: 'Invalid or incomplete .geoplugin.json manifest.',
+          details: manifestValidation.errors,
+        },
+        400,
+        cors,
+      );
+    }
+    const manifest = manifestValidation.manifest;
     if (!['shared_nasa_test', 'byok_opt_in', 'zero_account_opt_in'].includes(credMode)) {
       return jsonResponse({ error: 'Invalid credential_mode for community contribution.' }, 400, cors);
     }
@@ -332,7 +345,7 @@ export async function handleApiRequest(
           createdAt,
           regionName,
           JSON.stringify(payload.bbox ?? []),
-          String(manifest.crs ?? 'EPSG:32644'),
+          manifest.grid_crs,
           credMode,
           JSON.stringify(payload.plugins_used ?? []),
           JSON.stringify(manifest),

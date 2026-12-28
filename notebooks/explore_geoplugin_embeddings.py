@@ -234,8 +234,8 @@ def _(np):
         {
             "gif": "02_village_grid_400x_zoom.gif",
             "png": "02_field_sharpness_10m_vs_200m.png",
-            "title": "400x Finer Pixel Sharpness & Lower 5 cm Soil-Moisture Error (10 m vs 200 m)",
-            "caption": "Inside one 200 m official L3_SME2 pixel (4 hectares), 10 m TESSERA + GeoPlugin resolves 400 individual farm-sized cells while lowering pooled 5 cm soil-moisture RMSE from 0.1175 to 0.0870 m3/m3 on identical quality-checked passes (n = 70 across 12 USCRN stations).",
+            "title": "400x Finer 10 m Pixel Grid & Lower Pooled 5 cm Soil-Moisture Error (10 m vs 200 m)",
+            "caption": "Inside one 200 m official L3_SME2 square (4 hectares), a 10 m grid contains 400 individual cells; on identical quality-checked USCRN passes (n = 70), pooled 5 cm soil-moisture RMSE was 0.0870 vs 0.11745 m3/m3 (5/7 stations, exploratory p = 0.51562).",
         },
         {
             "gif": "03_twelve_numbers_across_seasons.gif",
@@ -247,7 +247,7 @@ def _(np):
             "gif": "",
             "png": "04_what_worked_and_what_did_not.png",
             "title": "Verified 120-Site, 36-Test Verdict: Confirmed Gains & Honest Limits",
-            "caption": "Across 108 Indian landscapes and 12 USCRN stations (36 locked tests, 0.0-diff CPU replay), GeoPlugin recorded 10/26 multi-sensor Holm wins + 1/4 H2 win and 0 losses, while publishing every null and simpler baseline openly.",
+            "caption": "Across 108 Indian landscapes (21 states) and 12 USCRN stations (36 locked tests, 0.0-diff CPU replay), GeoPlugin recorded 10/26 confirmed multi-sensor Holm wins (0 multi-sensor losses), 1 confirmed H2 loss (learned sidecar vs 12 stats), and 25 unconfirmed tests.",
         },
     ]
 
@@ -431,9 +431,9 @@ def _(np):
                 "**Verified 120-Site Study (`H2.3`, `P2.4`, & `D5`):** `NISAR_Stats_12D` beat the `752,545`-parameter "
                 "unit-norm neural encoder on **`11/12` stations** (`0.1061` vs `0.1319 m^3/m^3` mean station RMSE, "
                 "Holm `p = 0.00391`). Retrospective multi-plugin fusion lowered mean station RMSE from `0.1249` to "
-                "**`0.0893 m^3/m^3`** (`11/12`, Holm `p = 0.00293`; **`0.0941`** without modeled `GWETTOP`; past-only "
-                "meteorology alone scored `0.1012`). On identical quality-checked `bit-0` frames (`n = 70`), `10 m` "
-                "multi-plugin reached **`0.0870`** vs `0.1175 m^3/m^3` for official `200 m` `L3_SME2` at `400x` finer pixel density."
+                "**`0.0893 m^3/m^3`** (`11/12`, Holm `p = 0.00293`; **`0.0941`** without modeled `GWETTOP`, exploratory `p_raw = 0.00098`; past-only "
+                "meteorology alone scored `0.1012`). On identical quality-checked `bit-0` frames (`n = 70`), descriptive `10 m` "
+                "pooled RMSE was **`0.0870`** vs `0.11745 m^3/m^3` for official `200 m` `L3_SME2` (`5/7` stations, exploratory `p = 0.51562`; `400` grid cells at `10 m` per `200 m` square)."
             ),
             "quiz_question": "Test Your Intuition: Why did our 752,545-parameter self-supervised radar encoder lose to 12 deterministic physics statistics on real 5 cm soil-moisture probes?",
             "quiz_options": [
@@ -668,8 +668,8 @@ def _(np):
             "verified": (
                 "**सत्यापित 120-क्षेत्र अध्ययन (`H2.3`, `P2.4` व `D5`):** `NISAR_Stats_12D` ने **11/12 स्टेशनों** पर `752,545`-पैरामीटर "
                 "न्यूरल मॉडल को हराया (`0.1061` बनाम `0.1319 m^3/m^3`, Holm `p = 0.00391`)। मल्टी-सेंसर संयोजन ने औसत स्टेशन RMSE "
-                "को `0.1249` से **`0.0893 m^3/m^3`** किया (`11/12`, Holm `p = 0.00293`; बिना `GWETTOP` के **`0.0941`**)। समान गुणवत्ता "
-                "`bit-0` फ़्रेम (`n = 70`) पर `10 m` पूल्ड त्रुटि **`0.0870`** रही बनाम आधिकारिक `200 m` `L3_SME2` की `0.1175 m^3/m^3`।"
+                "को `0.1249` से **`0.0893 m^3/m^3`** किया (`11/12`, Holm `p = 0.00293`; बिना `GWETTOP` के **`0.0941`**, अन्वेषी `p_raw = 0.00098`)। समान गुणवत्ता "
+                "`bit-0` फ़्रेम (`n = 70`) पर `10 m` पूल्ड त्रुटि **`0.0870`** रही बनाम आधिकारिक `200 m` `L3_SME2` की `0.11745 m^3/m^3` (`5/7` स्टेशन, अन्वेषी `p = 0.51562`)।"
             ),
             "quiz_question": "अपनी समझ जाँचें: वास्तविक 5 cm मिट्टी-नमी सेंसरों पर 7,52,545-पैरामीटर वाला न्यूरल एनकोडर 12 सरल भौतिक अंकों से क्यों हार गया?",
             "quiz_options": [

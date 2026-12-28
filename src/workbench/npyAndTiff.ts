@@ -192,8 +192,10 @@ export interface Float32GeoTiffSpec {
 }
 
 /**
- * Write a standards-compliant uncompressed little-endian Classic GeoTIFF (float32, EPSG:4326)
- * ready to drag directly into QGIS, GDAL, or GeoLibre.
+ * Write a standards-compliant uncompressed little-endian Classic GeoTIFF (float32, geographic WGS84 EPSG:4326)
+ * for quick browser preview export to QGIS, GDAL, or GeoLibre.
+ * Note: For strict 10 m projected UTM GeoTIFF/COG production exports, use `geoplugin.spec.export_geoplugin_geotiff`
+ * or `nisar_tessera.cli export-cog` in Python.
  */
 export function writeFloat32GeoTiff(spec: Float32GeoTiffSpec): ArrayBuffer {
   const { width, height, bands, bbox } = spec;

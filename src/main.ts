@@ -1960,7 +1960,7 @@ function renderWorkbenchResults(auditHtml: string): void {
     </div>
     <div class="stat-tile">
       <div class="stat-label">Compiled Artifact</div>
-      <div class="stat-value" style="font-size:15px; color:var(--teal);">${wbState.compiledWeights ? `${(wbState.compiledWeights.safetensorsBytes / 1024).toFixed(1)} KB .safetensors` : wbState.manifest ? wbState.manifest.crs : 'Local Array'}</div>
+      <div class="stat-value" style="font-size:15px; color:var(--teal);">${wbState.compiledWeights ? `${(wbState.compiledWeights.safetensorsBytes / 1024).toFixed(1)} KB .safetensors` : wbState.manifest ? wbState.manifest.grid_crs : 'Local Array'}</div>
       <div class="stat-note">Ready for QGIS / edge offline use</div>
     </div>
   `;
@@ -2358,7 +2358,7 @@ function initWorkbenchTab(): void {
 
     statusEl.textContent = `${policy.policySummary} ${shareNote}`;
     renderWorkbenchResults(
-      `<strong>10 m UTM Snap &amp; Provisional Design Bounds:</strong> ${escapeHtml(res.manifest.crs)} origin (${res.manifest.origin_x_m}, ${res.manifest.origin_y_m}) · Finite 100%: ${res.boundsAudit.finite100Pct} · Mean/Max ICC: ${res.boundsAudit.meanIcc.toFixed(3)} / ${res.boundsAudit.maxIcc.toFixed(3)}<br/>` +
+      `<strong>10 m UTM Snap &amp; Provisional Design Bounds:</strong> ${escapeHtml(res.manifest.grid_crs)} origin (${res.manifest.origin_x_m}, ${res.manifest.origin_y_m}) · Finite 100%: ${res.boundsAudit.finite100Pct} · Mean/Max ICC: ${res.boundsAudit.meanIcc.toFixed(3)} / ${res.boundsAudit.maxIcc.toFixed(3)}<br/>` +
         `<strong>Live Stream Log:</strong><br/>${res.streamLogs.map((l) => `• ${escapeHtml(l)}`).join('<br/>')}`,
     );
   });
@@ -2375,29 +2375,69 @@ function initWorkbenchTab(): void {
     const sites = pxs.map((p) => p.site_id);
     const unif = pxs.map((p) => p.ssl_uniform);
     const labels = pxs.map((p) => p.worldcover_label);
+    const channelNames = verifiedSample.plugin_za32_channel_names.slice(10, 32);
+    const channelUnits = [
+      'normalized_deg',
+      'unitless',
+      'unitless',
+      'normalized_m',
+      'normalized_m',
+      'normalized_m',
+      'normalized_m',
+      'unitless',
+      'binary_flag',
+      'capacity_index',
+      'capacity_index',
+      'capacity_index',
+      'log_m_norm',
+      'count_norm',
+      'density_norm',
+      'binary_flag',
+      'normalized_dB',
+      'normalized_dB',
+      'unitless',
+      'normalized_dB',
+      'normalized_dB',
+      'binary_flag',
+    ];
 
     const iccRes = applyChannelIccProjector(sRaw, sites, unif, 0.50);
-    const compiled = compileForwardWeights(zHost, iccRes.projected, labels, sites, [0.0, 0.35, 0.65, 1.0, 1.45]);
+    const compiled = compileForwardWeights(zHost, iccRes.projected, labels, sites, [0.0, 0.35, 0.65, 1.0, 1.45], {
+      featureChannelNames: channelNames,
+      projectedChannelIndices: iccRes.flaggedIndices,
+      minUniformRef: iccRes.minUniformRef,
+      hostDim: 16,
+      hostCheckpoint: 'TESSERA_v2_2B-L_monsoon_16d_browser_prefix',
+      pluginStack: 'ZeroAccount_AllWeather_22D_ICC_Projected',
+    });
 
-    const manifest = {
-      spec_version: '0.1.0',
+    const manifest: GeoPluginManifest = {
       plugin_id: 'ZeroAccount_AllWeather_22D_ICC_Projected',
-      version: '0.3.0',
-      license: 'AGPL-3.0-or-later',
-      author: 'Amit Kumar <k.a.m.i.t@protonmail.com>',
-      spatial_class: 'class_1_fine_surface' as const,
-      scale_type: 'metric_preserving' as const,
+      spec_version: '0.1.0',
+      spatial_class: 'class_1_fine_surface',
       native_support_radius_m: 50,
-      crs: 'EPSG:32645',
-      pixel_size_m: 10,
+      scale_type: 'metric_preserving',
+      temporal_mode: 'monsoon_2026_all_weather',
+      grid_crs: 'EPSG:32645',
+      pixel_size_m: 10.0,
       origin_x_m: 374800,
       origin_y_m: 2255600,
-      width_px: 1000,
-      height_px: 1000,
-      temporal_mode: 'monsoon_2026_all_weather' as const,
-      time_window_utc: ['2026-06-01T00:00:00Z', '2026-10-15T23:59:59Z'] as [string, string],
-      channel_names: verifiedSample.plugin_za32_channel_names.slice(10, 32),
+      shape_hw: [1000, 1000],
+      start_utc: '2026-06-01T00:00:00Z',
+      end_utc: '2026-10-15T23:59:59Z',
+      channel_names: channelNames,
+      units: channelUnits,
       validity_channel_indices: [15, 21],
+      source_provenance: {
+        license: 'AGPL-3.0-or-later',
+        author: 'Amit Kumar <k.a.m.i.t@protonmail.com>',
+        generator: 'GeoPlugin_Explorer_Browser',
+        demo_template: true,
+        representative_site_grid: 'E63_Odisha_Paddy (EPSG:32645 10 m tile template; browser readout was compiled across 360 pixels from 6 Indian landscapes)',
+        projected_channel_indices: iccRes.flaggedIndices,
+        min_uniform_ref: iccRes.minUniformRef,
+      },
+      requires_site_centring_audit: false,
     };
 
     wbState = {
@@ -2500,7 +2540,7 @@ function initWorkbenchTab(): void {
       `<strong>Real 12-Station NOAA USCRN 2026 Evaluation (5-Fold Browser Ridge):</strong><br/>` +
         `• Frozen TESSERA + Overpass GCOV: RMSE = <strong>${mBase.cvRmse.toFixed(4)} m³/m³</strong> (R² = ${mBase.cvR2.toFixed(3)})<br/>` +
         `• + NISAR_Stats_12D + Terrain_Morph_8D + Met_Causal_8D: RMSE = <strong>${mFused.cvRmse.toFixed(4)} m³/m³</strong> (R² = ${mFused.cvR2.toFixed(3)}).<br/>` +
-        `• Official retrospective LOSO paper verification: site-mean RMSE <code>0.1249 -> 0.0893 m³/m³</code> (<code>0.0941</code> without <code>GWETTOP</code>, <code>P2.4 p_holm = 0.00293</code>; pooled <code>0.1340 -> 0.0974</code>; matched <code>L3_SME2</code> <code>bit0 n=70</code> pooled <code>0.0870</code> vs <code>0.1175</code>).`,
+        `• Official retrospective LOSO paper verification: site-mean RMSE <code>0.1249 -> 0.0893 m³/m³</code> (<code>P2.4 p_holm = 0.00293</code>; <code>0.0941</code> without <code>GWETTOP</code>, exploratory <code>p_raw = 0.00098</code>; pooled <code>0.1340 -> 0.0974</code>; matched <code>L3_SME2</code> <code>bit0 n=70</code> pooled <code>0.0870</code> vs <code>0.11745</code>, 5/7 stations, exploratory <code>p = 0.51562</code>).`,
     );
   });
 
@@ -2695,7 +2735,7 @@ function initWorkbenchTab(): void {
   document.getElementById('btn-dl-tif')!.addEventListener('click', () => {
     if (wbState.mode !== 'grid' || wbState.bands.length === 0) return;
     const buf = writeFloat32GeoTiff({ width: wbState.width, height: wbState.height, bands: wbState.bands, bbox: wbState.bbox });
-    triggerDownload(new Blob([buf], { type: 'image/tiff' }), 'geoplugin_10m_qgis.tif');
+    triggerDownload(new Blob([buf], { type: 'image/tiff' }), 'geoplugin_preview_wgs84.tif');
   });
   document.getElementById('btn-dl-manifest')!.addEventListener('click', () => {
     if (!wbState.manifest) return;
@@ -3163,16 +3203,16 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
     {
       file: '01_three_eyes_monsoon_canopy.gif',
       title: 'Animation: Three Satellites Under Monsoon Clouds (GIF)',
-      desc: 'Optical cameras stop at clouds, 5.55 cm C-band bounces off upper leaves, and 24.2 cm NISAR L-band reaches wet 5 cm soil and tree trunks.',
+      desc: 'Optical cameras stop at clouds, 5.55 cm C-band reflects mainly off upper foliage, and 24.2 cm NISAR L-band is sensitive to canopy structure and surface soil moisture under suitable conditions.',
       lessonHash: '#lesson-1',
-      caption: `Three Eyes Over Monsoon Farmland: Optical sunlight cameras stop at monsoon clouds, short 5.55 cm C-band radar bounces off upper leaves, and 24.2 cm NASA-ISRO NISAR L-band radar reaches wet 5 cm soil and tree trunks. Interactive tutorial: ${CANONICAL_URL}/#lesson-1 · Preprint: ${PREPRINT_URL} (AGPL-3.0).`,
+      caption: `Three Eyes Over Monsoon Farmland: Optical sunlight cameras stop at monsoon clouds, short 5.55 cm C-band radar reflects mainly off upper foliage, and 24.2 cm NASA-ISRO NISAR L-band radar is sensitive to canopy structure and surface moisture under suitable conditions. Interactive tutorial: ${CANONICAL_URL}/#lesson-1 · Preprint: ${PREPRINT_URL} (AGPL-3.0).`,
     },
     {
       file: '02_village_grid_400x_zoom.gif',
-      title: 'Animation: 200 m Blur vs 400 x 10 m Plots (GIF)',
-      desc: '400x finer resolution plus lower 5 cm soil-moisture RMSE (0.0870 multi-plugin vs 0.1175 official 200 m L3_SME2 on n = 70 identical quality-checked passes).',
+      title: 'Animation: 200 m Grid Cell vs 400 × 10 m Grid Cells (GIF)',
+      desc: '400× finer pixel grid spacing (400 × 10 m cells per 200 m square) alongside lower pooled 5 cm USCRN probe RMSE (0.0870 vs 0.11745 m³/m³ on n = 70 identical quality-checked passes; 5/7 stations, exploratory p = 0.51562).',
       lessonHash: '#lesson-4',
-      caption: `400x finer detail AND lower soil-moisture error: Inside one 200 m official pixel (4 hectares), 10 m TESSERA + GeoPlugin separates 400 farm-sized cells and lowers pooled 5 cm soil-moisture RMSE from 0.1175 to 0.0870 m³/m³ on identical quality-checked USCRN passes (n = 70). Explore live: ${CANONICAL_URL}/#lesson-4 · Preprint: ${PREPRINT_URL} (AGPL-3.0).`,
+      caption: `400× finer pixel grid (400 cells at 10 m inside one 200 m square) alongside verified retrospective USCRN 5 cm probe evaluations: pooled RMSE 0.0870 vs 0.11745 m³/m³ on identical quality-checked passes (n = 70; descriptive 5/7 stations, exploratory p = 0.51562). Explore live: ${CANONICAL_URL}/#lesson-4 · Preprint: ${PREPRINT_URL} (AGPL-3.0).`,
     },
     {
       file: '03_twelve_numbers_across_seasons.gif',
@@ -3212,16 +3252,16 @@ function initStudyTab(navigateToHash: (hash: string) => void): StudyTabControlle
     {
       file: '01_three_eyes_in_the_sky.png',
       title: 'Diagram: Three Eyes in the Sky (300 DPI PNG)',
-      desc: 'Print-ready editorial diagram contrasting optical cameras, 5.55 cm C-band, and 24.2 cm L-band radar penetration through clouds and canopy.',
+      desc: 'Print-ready editorial diagram contrasting optical cameras, 5.55 cm C-band, and 24.2 cm L-band radar cloud and canopy sensitivity.',
       lessonHash: '#lesson-1',
-      caption: `Print-ready figure (300 DPI): Optical Sentinel-2 vs 5.55 cm Sentinel-1 C-band vs 24.2 cm NASA-ISRO NISAR L-band penetration through monsoon clouds, canopy, and top 5 cm soil. Source: ${CANONICAL_URL}/#lesson-1 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
+      caption: `Print-ready figure (300 DPI): Optical Sentinel-2 vs 5.55 cm Sentinel-1 C-band vs 24.2 cm NASA-ISRO NISAR L-band sensitivity through monsoon clouds and vegetation canopy. Source: ${CANONICAL_URL}/#lesson-1 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
     },
     {
       file: '02_field_sharpness_10m_vs_200m.png',
-      title: 'Diagram: 10 m vs 200 m Soil Moisture Sharpness (300 DPI PNG)',
-      desc: 'Updated with multi-plugin causal 0.0870 m³/m³ benchmark alongside NISAR_Stats_12D and official 200 m L3_SME2.',
+      title: 'Diagram: 10 m Grid vs 200 m Grid Soil-Moisture Benchmark (300 DPI PNG)',
+      desc: 'Retrospective multi-plugin causal 0.0870 m³/m³ pooled benchmark alongside NISAR_Stats_12D and official 200 m L3_SME2 on matched n = 70 USCRN passes.',
       lessonHash: '#lesson-4',
-      caption: `Print-ready figure (300 DPI): 400x finer 10 m soil-moisture detail vs official 200 m L3_SME2 with verified USCRN 5 cm probe RMSE bars (12 stations, 164 passes). Source: ${CANONICAL_URL}/#lesson-4 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
+      caption: `Print-ready figure (300 DPI): 400× finer 10 m pixel grid vs 200 m L3_SME2 with verified retrospective USCRN 5 cm probe RMSE bars (12 stations, 164 passes; matched n = 70 pooled 0.0870 vs 0.11745 m³/m³). Source: ${CANONICAL_URL}/#lesson-4 · DOI: ${PREPRINT_DOI} (AGPL-3.0).`,
     },
     {
       file: '03_how_12_numbers_work.png',
