@@ -344,4 +344,56 @@ describe('Cloudflare Worker API (NASA Proxy Guard, Contributions D1, Open Letter
       'https://github.com/amitportal/geoplugin-explorer/commit/abc123',
     );
   });
+
+  it('rejects disallowed hosts, missing policy, and bad ranges on /api/v1/nasa-proxy before token availability', async () => {
+    const env: Env = {};
+
+    const noPolicy = await handleApiRequest(
+      new Request('https://api.example/api/v1/nasa-proxy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetUrl: 'https://datapool.asf.alaska.edu/test.h5', range: 'bytes=0-10' }),
+      }),
+      env,
+    );
+    expect(noPolicy.status).toBe(400);
+
+    const badHost = await handleApiRequest(
+      new Request('https://api.example/api/v1/nasa-proxy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetUrl: 'https://evil.example.com/x', range: 'bytes=0-10', policyAcknowledged: true }),
+      }),
+      env,
+    );
+    expect(badHost.status).toBe(403);
+
+    const badRange = await handleApiRequest(
+      new Request('https://api.example/api/v1/nasa-proxy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetUrl: 'https://datapool.asf.alaska.edu/test.h5',
+          range: 'bytes=0-99999999',
+          policyAcknowledged: true,
+        }),
+      }),
+      env,
+    );
+    expect(badRange.status).toBe(400);
+
+    const validUnprovisioned = await handleApiRequest(
+      new Request('https://api.example/api/v1/nasa-proxy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetUrl: 'https://datapool.asf.alaska.edu/test.h5',
+          range: 'bytes=0-10',
+          policyAcknowledged: true,
+        }),
+      }),
+      env,
+    );
+    expect(validUnprovisioned.status).toBe(503);
+  });
 });

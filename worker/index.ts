@@ -59,8 +59,20 @@ function getCorsHeaders(request: Request, env: Env): Record<string, string> {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  let isLocalOrigin = false;
+  if (origin) {
+    try {
+      const parsedOrigin = new URL(origin);
+      isLocalOrigin =
+        parsedOrigin.protocol === 'http:' &&
+        (parsedOrigin.hostname === 'localhost' || parsedOrigin.hostname === '127.0.0.1');
+    } catch {
+      isLocalOrigin = false;
+    }
+  }
+
   const allowOrigin =
-    origin && (allowed.includes(origin) || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))
+    origin && (allowed.includes(origin) || isLocalOrigin)
       ? origin
       : 'https://amitportal.github.io';
 
@@ -102,6 +114,7 @@ function hasCredentialLeak(obj: unknown): string | null {
       low.includes('secret') ||
       low.includes('password') ||
       low.includes('authorization') ||
+      low.includes('bearer') ||
       low.includes('api_key') ||
       low.includes('apikey')
     ) {
@@ -207,16 +220,6 @@ export async function handleApiRequest(
   }
 
   if (path === '/api/v1/nasa-proxy' && request.method === 'POST') {
-    if (!env.NASA_EARTHDATA_TOKEN) {
-      return jsonResponse(
-        {
-          error: 'Shared NASA Earthdata proxy is not active on this Worker deployment.',
-          hint: 'Use Bring Your Own Credentials mode in Tab 2 to stream live NASA Earthdata granules in browser RAM, or replay all 48 benchmark sites without credentials from Zenodo (https://doi.org/10.5281/zenodo.25704963).',
-        },
-        503,
-        cors,
-      );
-    }
     const body = (await request.json().catch(() => null)) as {
       targetUrl?: string;
       range?: string;
@@ -241,6 +244,16 @@ export async function handleApiRequest(
       return jsonResponse(
         { error: `Valid bounded Range header required (bytes=start-end, max ${MAX_PROXY_RANGE_BYTES} bytes).` },
         400,
+        cors,
+      );
+    }
+    if (!env.NASA_EARTHDATA_TOKEN) {
+      return jsonResponse(
+        {
+          error: 'Shared NASA Earthdata proxy is not active on this Worker deployment.',
+          hint: 'Use Bring Your Own Credentials mode in Tab 2 to stream live NASA Earthdata granules in browser RAM, or replay all 48 benchmark sites without credentials from Zenodo (https://doi.org/10.5281/zenodo.25704963).',
+        },
+        503,
         cors,
       );
     }
