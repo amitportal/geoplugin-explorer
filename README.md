@@ -36,33 +36,28 @@ This repository powers the public **GeoPlugin & NISAR-TESSERA Companion Explorer
    - Calls for standard `10 m` seasonal/annual `NISAR_Stats_12D` COGs (`~15-20 MB/tile`), per-pass COG/Zarr mirrors of the 5 core `L2_GCOV`/`L2_GUNW` layers, and open `.geoplugin.json` tile-boundary manifests.
    - Supports public signatory wall or count-only privacy backed by Cloudflare D1 (`migrations/0001_init.sql`) plus 1-click social, WhatsApp, email, Markdown, and PDF sharing.
 
-5. **Updated Multi-Audience Outreach Pack (`publishing/`)**
-   - Nine ready-to-share pieces (`publishing/articles/01..09.md`), a clean print-ready Word document (`publishing/GeoPlugin_Explorer_Public_Articles_and_NASA_ISRO_Letter.docx`), and a native Word Track-Changes revision (`publishing/NISAR_TESSERA_Public_Articles_and_Posts.docx`).
+5. **Complete 120-Site, 36-Test Scorecard, Cost Planner & Open Media Kit (`Tab 5`, `public/media/`)**
+   - Interactive 8-family Holm scorecard (`36` locked primary tests with site-mean and pooled metrics), empirical 108-site uniform-pixel `ICC` table across all 8 public streams, Task Suitability Advisor, and Region Download & CPU Planner.
+   - Thirteen downloadable `AGPL-3.0-or-later` visual assets in `public/media/` (`6` looping GIF animations + `7` print-ready 300-DPI PNG diagrams) with one-click ready-to-paste captions and matching tutorial deep links (`#media`).
 
 ## Local Development (Using `uv` and Node)
 
 ```bash
-# 1. Sync Python 3.12 tooling via uv
+# 1. Sync Python 3.12 tooling via uv and Node dependencies
 uv sync --python 3.12
+npm install
 
-# 2. Extract verified study summary & 6-landscape + 164-overpass USCRN bundles
-npm run extract-samples
-
-# 3. Render 300-DPI PNGs & looping GIFs and sync into frontend
-npm run sync-viz
-
-# 4. Validate, test, and export the WASM Marimo high-dimensional embedding notebook
+# 2. Validate, test, and export the WASM Marimo high-dimensional embedding notebook
 npm run test-py
 npm run build-marimo
 
-# 5. Regenerate updated articles (01..09.md) + Track-Changes & clean Word packs
-npm run build-docx
-
-# 6. Apply local D1 migration, run TS/Worker tests, build static bundle, & dry-run Worker
-npm install
+# 3. Apply local D1 migration, run TS/Worker tests, build static bundle, & dry-run Worker
 npm run d1-migrate-local
 npm run typecheck && npm test && npm run build
 npx wrangler deploy --dry-run
+
+# Optional (requires a local clone of amitportal/geoplugin): regenerate verified JSON bundles
+# npm run extract-samples
 ```
 
 ## Provisioning Worker Secrets Safely (Owner Only)

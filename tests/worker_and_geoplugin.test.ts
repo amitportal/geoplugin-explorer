@@ -24,6 +24,7 @@ import {
   type D1PreparedStatementLike,
   type Env,
 } from '../worker/index';
+import { escapeHtml, safeGithubCommitUrl } from '../src/ui/escapeHtml';
 
 function createMockD1(): { db: D1DatabaseLike; contributions: Record<string, unknown>[]; signatures: Record<string, unknown>[] } {
   const contributions: Record<string, unknown>[] = [];
@@ -330,5 +331,17 @@ describe('Cloudflare Worker API (NASA Proxy Guard, Contributions D1, Open Letter
     expect(sigJson.total_count).toBe(2);
     expect(sigJson.public_signatories).toHaveLength(1);
     expect(sigJson.public_signatories[0].full_name).toBe('Dr. Meera Nair');
+  });
+
+  it('escapes untrusted HTML and blocks non-GitHub or javascript: URLs before DOM rendering', () => {
+    expect(escapeHtml('<img src=x onerror="alert(1)"> & \'test\'')).toBe(
+      '&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &#39;test&#39;',
+    );
+    expect(safeGithubCommitUrl('javascript:alert(1)')).toBeNull();
+    expect(safeGithubCommitUrl('https://evil.example.com/amitportal/geoplugin-explorer')).toBeNull();
+    expect(safeGithubCommitUrl('http://github.com/amitportal/geoplugin-explorer')).toBeNull();
+    expect(safeGithubCommitUrl('https://github.com/amitportal/geoplugin-explorer/commit/abc123')).toBe(
+      'https://github.com/amitportal/geoplugin-explorer/commit/abc123',
+    );
   });
 });

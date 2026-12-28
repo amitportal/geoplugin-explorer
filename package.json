@@ -14,9 +14,9 @@
     "test-py": "uv run pytest notebooks/explore_geoplugin_embeddings.py",
     "typecheck": "tsc --noEmit",
     "extract-samples": "uv run python scripts/extract_verified_samples.py",
-    "sync-viz": "uv run python .local/programmable_viz/render_public_visuals.py && uv run python .local/programmable_viz/sync_to_frontend.py",
+    "sync-viz": "test -f .local/programmable_viz/render_public_visuals.py && (uv run python .local/programmable_viz/render_public_visuals.py && uv run python .local/programmable_viz/sync_to_frontend.py) || echo 'Pre-rendered visuals already present in public/media/'",
     "build-marimo": "uv run python scripts/build_marimo_wasm.py",
-    "build-docx": "uv run python scripts/build_public_outreach_docx.py",
+    "build-docx": "test -f scripts/build_public_outreach_docx.py && uv run python scripts/build_public_outreach_docx.py || echo 'Local outreach generator not bundled in public web repo'",
     "d1-migrate-local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {

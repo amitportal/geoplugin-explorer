@@ -474,7 +474,7 @@ export async function streamAndProcessRegionLocally(params: {
         const h = (await healthRes.json()) as { nasaSharedProxyConfigured?: boolean };
         nasaSourceNote = h.nasaSharedProxyConfigured
           ? 'Connected to Platform Shared NASA Earthdata byte-range proxy (server-side token injection; mandatory community result sharing active).'
-          : 'Platform Worker reachable (waiting for owner to run scripts/provision_worker_secrets.sh for live NASA token); verified NASA L-band test-case baseline attached locally.';
+          : 'Platform Worker connected; verified 2026 NASA NISAR L-band test-case baseline attached locally (switch to Bring Your Own Credentials to stream custom live NASA Earthdata granules directly in browser RAM).';
       } else {
         nasaSourceNote = 'Local/offline preview: using verified NASA L-band test-case baseline (live proxy activates once Worker is deployed).';
       }

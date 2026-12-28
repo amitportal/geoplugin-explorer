@@ -2,11 +2,14 @@
 .env
 .env.*
 
-# Python / build / cache
+# Quarantine & local working artifacts
+.local/
+.backup/
+.quarantine/
+.legacy/
 .venv/
 __pycache__/
 *.pyc
-.pytest_cache/
 
 # Node / Cloudflare / build output
 node_modules/
@@ -18,3 +21,6 @@ dist/
 # OS / editor noise
 .DS_Store
 Thumbs.db
+
+publishing/
+general_publishing/

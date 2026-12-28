@@ -210,8 +210,8 @@ export async function handleApiRequest(
     if (!env.NASA_EARTHDATA_TOKEN) {
       return jsonResponse(
         {
-          error: 'Shared NASA Earthdata proxy secret is not provisioned yet.',
-          hint: 'Owner can run scripts/provision_worker_secrets.sh locally to set NASA_EARTHDATA_TOKEN.',
+          error: 'Shared NASA Earthdata proxy is not active on this Worker deployment.',
+          hint: 'Use Bring Your Own Credentials mode in Tab 2 to stream live NASA Earthdata granules in browser RAM, or replay all 48 benchmark sites without credentials from Zenodo (https://doi.org/10.5281/zenodo.25704963).',
         },
         503,
         cors,

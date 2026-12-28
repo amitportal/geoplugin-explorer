@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Production GitHub Pages deploys directly from the verified `gh-pages` branch artifact.
+# Keep this workflow manual (`workflow_dispatch`) so `main` commits are not blocked on external Actions runners.
 name: Deploy GeoPlugin Explorer to GitHub Pages
 
 on:
-  push:
-    branches: ["main"]
   workflow_dispatch:
 
 permissions:

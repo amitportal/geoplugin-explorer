@@ -89,6 +89,7 @@ import {
   type BasemapStyle,
 } from './workbench/spotInspector';
 import { initTourAndHelp, type TourAndHelpController } from './ui/tourAndHelp';
+import { escapeHtml, safeGithubCommitUrl } from './ui/escapeHtml';
 
 interface SamplePixel {
   pixel_id: string;
@@ -2123,17 +2124,18 @@ async function refreshCommunityCatalog(): Promise<void> {
       <tbody>
         ${combined
           .slice(0, 20)
-          .map(
-            (c) => `
+          .map((c) => {
+            const safeGh = safeGithubCommitUrl(c.github_commit_url);
+            return `
           <tr>
-            <td>${String(c.created_at ?? '').slice(0, 16).replace('T', ' ')}</td>
-            <td><strong>${c.region_name ?? 'Region'}</strong><br/><small>${c.utm_crs ?? ''}</small></td>
-            <td><span class="pill pill-ok">${c.credential_mode ?? 'zero_account_opt_in'}</span></td>
-            <td>${c.contributor_label ?? 'Community'}</td>
-            <td>${c.github_commit_url ? `<a href="${c.github_commit_url}" target="_blank" rel="noopener">GitHub Commit &nearr;</a>` : 'Stored locally / D1 ready'}</td>
+            <td>${escapeHtml(String(c.created_at ?? '').slice(0, 16).replace('T', ' '))}</td>
+            <td><strong>${escapeHtml(c.region_name ?? 'Region')}</strong><br/><small>${escapeHtml(c.utm_crs ?? '')}</small></td>
+            <td><span class="pill pill-ok">${escapeHtml(c.credential_mode ?? 'zero_account_opt_in')}</span></td>
+            <td>${escapeHtml(c.contributor_label ?? 'Community')}</td>
+            <td>${safeGh ? `<a href="${escapeHtml(safeGh)}" target="_blank" rel="noopener">GitHub Commit &nearr;</a>` : 'Stored locally / D1 ready'}</td>
           </tr>
-        `,
-          )
+        `;
+          })
           .join('')}
       </tbody>
     </table>
@@ -2353,8 +2355,8 @@ function initWorkbenchTab(): void {
 
     statusEl.textContent = `${policy.policySummary} ${shareNote}`;
     renderWorkbenchResults(
-      `<strong>10 m UTM Snap &amp; Provisional Design Bounds:</strong> ${res.manifest.crs} origin (${res.manifest.origin_x_m}, ${res.manifest.origin_y_m}) · Finite 100%: ${res.boundsAudit.finite100Pct} · Mean/Max ICC: ${res.boundsAudit.meanIcc.toFixed(3)} / ${res.boundsAudit.maxIcc.toFixed(3)}<br/>` +
-        `<strong>Live Stream Log:</strong><br/>${res.streamLogs.map((l) => `• ${l}`).join('<br/>')}`,
+      `<strong>10 m UTM Snap &amp; Provisional Design Bounds:</strong> ${escapeHtml(res.manifest.crs)} origin (${res.manifest.origin_x_m}, ${res.manifest.origin_y_m}) · Finite 100%: ${res.boundsAudit.finite100Pct} · Mean/Max ICC: ${res.boundsAudit.meanIcc.toFixed(3)} / ${res.boundsAudit.maxIcc.toFixed(3)}<br/>` +
+        `<strong>Live Stream Log:</strong><br/>${res.streamLogs.map((l) => `• ${escapeHtml(l)}`).join('<br/>')}`,
     );
   });
 
@@ -2854,9 +2856,9 @@ async function refreshSignatures(): Promise<void> {
     .map(
       (s) => `
       <div class="signatory-item">
-        <strong>${s.full_name}</strong> · ${s.role_background}<br/>
-        <span style="color:var(--muted);">${s.organization_or_district || 'Independent'} · ${s.country}</span>
-        ${s.comment ? `<div style="margin-top:4px; font-style:italic;">"${s.comment}"</div>` : ''}
+        <strong>${escapeHtml(s.full_name)}</strong> · ${escapeHtml(s.role_background)}<br/>
+        <span style="color:var(--muted);">${escapeHtml(s.organization_or_district || 'Independent')} · ${escapeHtml(s.country)}</span>
+        ${s.comment ? `<div style="margin-top:4px; font-style:italic;">"${escapeHtml(s.comment)}"</div>` : ''}
       </div>
     `,
     )

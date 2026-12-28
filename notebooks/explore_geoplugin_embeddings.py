@@ -925,6 +925,9 @@ def _(GroupKFold, LogisticRegression, Ridge, StandardScaler, f1_score, np, r2_sc
         tau: float = 1.0,
     ) -> dict:
         """Spatially grouped leak-free evaluation comparing frozen host vs host + selected plugin channels."""
+        import inspect
+
+        _lr_reg = {"alpha": 1.0 / 1.5} if "alpha" in inspect.signature(LogisticRegression).parameters else {"C": 1.5}
         z64 = np.asarray(z_host, dtype=np.float64)
         s64 = np.asarray(s_plugin, dtype=np.float64)
         g_arr = np.asarray(groups)
@@ -967,11 +970,11 @@ def _(GroupKFold, LogisticRegression, Ridge, StandardScaler, f1_score, np, r2_sc
                     oof_base[te_i] = targets[tr_i][0]
                     oof_fused[te_i] = targets[tr_i][0]
                     continue
-                clf_b = LogisticRegression(C=1.5, max_iter=1000, class_weight="balanced", random_state=42)
+                clf_b = LogisticRegression(**_lr_reg, max_iter=1000, class_weight="balanced", random_state=42)
                 clf_b.fit(z_tr, targets[tr_i])
                 oof_base[te_i] = clf_b.predict(z_te)
 
-                clf_f = LogisticRegression(C=1.5, max_iter=1000, class_weight="balanced", random_state=42)
+                clf_f = LogisticRegression(**_lr_reg, max_iter=1000, class_weight="balanced", random_state=42)
                 clf_f.fit(x_tr_f, targets[tr_i])
                 oof_fused[te_i] = clf_f.predict(x_te_f)
             else:
@@ -1002,7 +1005,7 @@ def _(GroupKFold, LogisticRegression, Ridge, StandardScaler, f1_score, np, r2_sc
                 if ff > fb:
                     site_wins += 1
             if len(labels) >= 2:
-                clf_full = LogisticRegression(C=1.5, max_iter=1000, class_weight="balanced", random_state=42)
+                clf_full = LogisticRegression(**_lr_reg, max_iter=1000, class_weight="balanced", random_state=42)
                 clf_full.fit(x_all, targets)
                 coef_p = np.mean(np.abs(clf_full.coef_[:, d_z:]), axis=0)
             else:
